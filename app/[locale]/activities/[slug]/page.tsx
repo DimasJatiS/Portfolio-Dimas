@@ -21,7 +21,9 @@ export async function generateStaticParams() {
   return activities.filter((a) => a.hasDetail).map((a) => ({ slug: a.slug }));
 }
 
-async function load(slug: string) {
+async function load(raw: string) {
+  // Studio slugs can hold spaces ("Running Enthusiast"); the route param arrives URL-encoded.
+  const slug = decodeURIComponent(raw);
   const locale = (await getLocale()) as Locale;
   const list = (await getContent(locale)).activities.filter((a) => a.hasDetail);
   const i = list.findIndex((a) => a.slug === slug);

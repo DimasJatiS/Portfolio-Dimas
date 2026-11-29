@@ -59,7 +59,7 @@ function Plane() {
 
 /** M-03: fades in over the static fallback once the first frame is drawn. Falls back after repeated FPS drops. */
 export default function HeroShader({ onFallback }: { onFallback: () => void }) {
-  const [dpr, setDpr] = useState(1.5);
+  const [dpr, setDpr] = useState(() => Math.min(1.5, window.devicePixelRatio));
   const [ready, setReady] = useState(false);
   const declines = useRef(0);
 

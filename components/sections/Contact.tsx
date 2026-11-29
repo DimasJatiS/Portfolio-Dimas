@@ -120,7 +120,8 @@ export function Contact({ label, panel, settings, form }: Props) {
               <span className="accent-word">{t("titleAccent")}</span>.
             </span>
           </h3>
-          <Sunrise className="mt-auto pt-10" />
+          {/* Phones: a full-height frame left a big gap above the sun, so it follows the title there. */}
+          <Sunrise className="mt-12 sm:mt-auto sm:pt-10" />
         </div>
       </div>
       <div className="relative">

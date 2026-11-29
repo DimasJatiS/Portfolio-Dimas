@@ -23,9 +23,8 @@ export default async function ActivitiesIndex() {
 
   return (
     <section data-tone="base" className="bg-surface text-fg">
-      <div className="container-x pt-[calc(var(--header-h)+clamp(48px,10vh,120px))] pb-12">
-        <p className="label text-accent">{t("indexLabel")}</p>
-        <h1 className="display mt-6 text-[clamp(56px,11vw,176px)]" data-line-mask>
+      <div className="container-x pt-[calc(var(--header-h)+clamp(24px,5vh,64px))] pb-12">
+        <h1 className="display text-[clamp(56px,11vw,176px)]" data-line-mask>
           <Accent text={t("indexTitle")} />
         </h1>
       </div>
