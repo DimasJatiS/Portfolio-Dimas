@@ -531,6 +531,12 @@ html.theme-transition .theme-icon * {
 :root[data-motion="full"] .track-sun {
   height: 180svh;
 }
+/* Phones: a full-screen frame left empty bands above and below the sun; the frame hugs its content. */
+@media (max-width: 639px) {
+  .track-sun .sticky-frame {
+    height: auto;
+  }
+}
 :root:is([data-motion="full"], [data-motion="lite"]) .track-case {
   height: 180svh;
 }

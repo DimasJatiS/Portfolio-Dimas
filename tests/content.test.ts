@@ -76,6 +76,12 @@ describe("seed", () => {
     expect(content.activities.find((a) => a.slug === "sre-ugm")!.summary).toBe("Tim solar & elektronika di divisi Research and Innovation.");
   });
   it("gives every project a cover", () => expect(content.projects.every((p) => p.cover)).toBe(true));
+  it("drops a gallery photo that repeats the activity cover", () => {
+    const a = seed.activities.find((x) => x.cover)!;
+    const raw = { ...seed, activities: [{ ...a, gallery: [a.cover!, ...(a.gallery ?? [])] }] };
+    const [out] = resolveContent(raw, "en").activities;
+    expect(out!.gallery.some((g) => g.src === out!.cover!.src)).toBe(false);
+  });
   it("caps every gallery at 8 images", () => {
     expect([...content.projects, ...content.activities].every((x) => x.gallery.length <= 8)).toBe(true);
     expect(content.projects.find((p) => p.slug === "innofa")!.gallery).toHaveLength(8);

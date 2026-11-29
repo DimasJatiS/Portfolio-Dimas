@@ -114,7 +114,8 @@ export function Contact({ label, panel, settings, form }: Props) {
     <Section id="contact" tone="base" panel={panel} label={label}>
       <div ref={ref} className="track track-sun">
         <div className="sticky-frame container-x flex flex-col pt-10">
-          <h3 className="display text-[clamp(56px,11vw,184px)] leading-[0.9]">
+          {/* Phones: "something." is ~7.35em wide, so size = (100vw - 32px gutter) / 7.4 keeps it inside from 320px up. */}
+          <h3 className="display text-[clamp(36px,calc(13.5vw-4.5px),184px)] leading-[0.9] sm:text-[clamp(56px,11vw,184px)]">
             <span className="block">{t("title")}</span>
             <span className="block">
               <span className="accent-word">{t("titleAccent")}</span>.

@@ -81,7 +81,8 @@ export function resolveContent(raw: RawContent, locale: Locale): Content {
   const activities: Activity[] = [...raw.activities].sort(newest((a) => a.startDate)).map((a) => {
     const body = nonEmpty(pick(a.body, locale));
     const cover = resolveImage(a.cover, locale, pick(a.title, locale) ?? a.slug);
-    const gallery = (a.gallery ?? []).flatMap((g, i) => resolveImage(g, locale, `${pick(a.title, locale)} ${i + 1}`) ?? []);
+    // Studio galleries sometimes repeat the cover; showing it twice also breaks React keys (src).
+    const gallery = (a.gallery ?? []).flatMap((g, i) => resolveImage(g, locale, `${pick(a.title, locale)} ${i + 1}`) ?? []).filter((g) => g.src !== cover?.src);
     return {
       slug: a.slug,
       title: pick(a.title, locale) ?? a.slug,
