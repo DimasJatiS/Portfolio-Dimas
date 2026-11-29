@@ -22,11 +22,11 @@ export function KineticText({ children, className = "" }: { children: string; cl
         for (const c of chars) {
           const r = c.getBoundingClientRect();
           const k = kineticPull(Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)), RADIUS);
-          gsap.to(c, { yPercent: -18 * k, scaleY: 1 + 0.22 * k, duration: 0.45, ease: "power3.out", overwrite: "auto" });
+          gsap.to(c, { yPercent: -18 * k, scaleY: 1 + 0.22 * k, scaleX: 1 + 0.16 * k, duration: 0.45, ease: "power3.out", overwrite: "auto" });
         }
       };
       const onLeave = () => {
-        gsap.to(chars, { yPercent: 0, scaleY: 1, duration: 0.8, ease: "elastic.out(1, 0.45)", overwrite: "auto" });
+        gsap.to(chars, { yPercent: 0, scaleY: 1, scaleX: 1, duration: 0.8, ease: "elastic.out(1, 0.45)", overwrite: "auto" });
       };
 
       root.addEventListener("pointermove", onMove);

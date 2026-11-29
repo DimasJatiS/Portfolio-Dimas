@@ -101,6 +101,28 @@
       "company": "Keep the company under 120 characters.",
       "message": "Write at least 10 characters (max 4000).",
       "captcha": "Complete the verification."
+    },
+    "confirm": {
+      "eyebrow": "One last check",
+      "title": "Send this message?",
+      "lead": "It goes straight to my inbox, and I'll reply to {email}.",
+      "from": "From",
+      "company": "Company",
+      "message": "Message",
+      "chars": "{count} characters",
+      "back": "Back to edit",
+      "send": "Yes, send it",
+      "close": "Close"
+    },
+    "result": {
+      "success": "Message sent",
+      "error": "Not sent",
+      "rateLimited": "Slow down a little",
+      "invalid": "Almost there",
+      "done": "Done",
+      "close": "Close",
+      "fix": "Fix the fields",
+      "successBody": "Thanks for reaching out. I'll reply within 2 days."
     }
   },
   "a11y": {

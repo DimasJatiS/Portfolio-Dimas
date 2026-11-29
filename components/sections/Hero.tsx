@@ -215,7 +215,7 @@ export function Hero({ label, statement, cvUrl }: Props) {
             className="display font-[family-name:var(--font-playfair)] mt-5 max-w-[6em] text-[clamp(40px,18vw,80px)] tracking-[-0.01em] text-wrap sm:max-w-none sm:text-[clamp(44px,8.6vw,140px)] sm:whitespace-nowrap"
           >
             {/* Phones: 6em fits "Dimas Jati" (~4.4em) but not the whole name, so "Satria" drops to line 2. sm+ (iPad up): one line. */}
-            <KineticText>Dimas Jati Satria</KineticText>
+            <KineticText>DIMAS JATI SATRIA</KineticText>
           </h1>
           <p
             data-hero-reveal

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { checkContact } from "@/components/forms/check";
 import { buildContactEmail } from "@/components/forms/email";
 import { contactSchema, createRateLimiter } from "@/components/forms/schema";
 
@@ -12,6 +13,19 @@ describe("contactSchema (F-08)", () => {
     const r = contactSchema.safeParse({ name: "R", email: "nope", message: "short" });
     expect(r.success).toBe(false);
     expect(r.error!.issues.map((i) => i.message).sort()).toEqual(["email", "message", "name"]);
+  });
+});
+
+describe("checkContact (client mirror of contactSchema)", () => {
+  const ok = { name: "Rina", email: "rina@example.com", company: "", message: "Hello, let's talk about an internship.", captcha: "token" };
+  it("passes what the schema accepts", () => {
+    expect(checkContact(ok)).toEqual({});
+    expect(contactSchema.safeParse(ok).success).toBe(true);
+  });
+  it("flags the same fields the schema does, plus a missing captcha", () => {
+    const bad = { name: " R ", email: "nope", company: "x".repeat(121), message: "  short   ", captcha: "" };
+    expect(Object.keys(checkContact(bad)).sort()).toEqual(["captcha", "company", "email", "message", "name"]);
+    expect(contactSchema.safeParse(bad).error!.issues.map((i) => i.message).sort()).toEqual(["company", "email", "message", "name"]);
   });
 });
 

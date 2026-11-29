@@ -101,6 +101,28 @@
       "company": "Nama perusahaan maksimal 120 karakter.",
       "message": "Tulis minimal 10 karakter (maks. 4000).",
       "captcha": "Selesaikan verifikasi."
+    },
+    "confirm": {
+      "eyebrow": "Cek sekali lagi",
+      "title": "Kirim pesan ini?",
+      "lead": "Pesan langsung masuk ke inbox saya, dan saya akan membalas ke {email}.",
+      "from": "Dari",
+      "company": "Perusahaan",
+      "message": "Pesan",
+      "chars": "{count} karakter",
+      "back": "Kembali edit",
+      "send": "Ya, kirim",
+      "close": "Tutup"
+    },
+    "result": {
+      "success": "Pesan terkirim",
+      "error": "Gagal terkirim",
+      "rateLimited": "Pelan-pelan dulu",
+      "invalid": "Sedikit lagi",
+      "done": "Selesai",
+      "close": "Tutup",
+      "fix": "Perbaiki kolom",
+      "successBody": "Terima kasih sudah menghubungi. Saya balas dalam 2 hari."
     }
   },
   "a11y": {
