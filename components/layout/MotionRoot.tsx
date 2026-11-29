@@ -13,6 +13,22 @@ declare global {
 }
 
 /**
+ * Anchor jumps (#contact-form) pass rows that open on scroll (Experience), so the page grows after
+ * the scroll is aimed, ScrollTrigger.refresh restores the old scrollY and Lenis keeps a stale limit.
+ * For a few seconds after a jump, every height change or refresh re-aims at the hash; the user's own
+ * wheel, touch or key cancels it.
+ */
+let aimUntil = 0;
+const armAim = () => (aimUntil = performance.now() + 3000);
+const cancelAim = () => (aimUntil = 0);
+const aim = () => {
+  const lenis = window.__lenis;
+  if (!lenis || performance.now() >= aimUntil || !location.hash) return;
+  lenis.resize();
+  lenis.scrollTo(decodeURIComponent(location.hash), { force: true });
+};
+
+/**
  * One loop for everything (Motion & Artwork §3): Lenis is driven by the GSAP ticker and feeds
  * ScrollTrigger. Also owns the page-wide effects: M-10 parallax, M-09 panels, M-23 line masks,
  * M-20 scrambled labels. Section-specific motion lives in each section.
@@ -28,7 +44,22 @@ export function MotionRoot() {
     const tick = (time: number) => lenis.raf(time * 1000);
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest?.('a[href*="#"]')) armAim();
+    };
+    const input = ["wheel", "touchstart", "keydown"] as const;
+    document.addEventListener("click", onClick, true);
+    window.addEventListener("hashchange", armAim);
+    for (const type of input) window.addEventListener(type, cancelAim, { passive: true });
+    ScrollTrigger.addEventListener("refresh", aim);
+    const grow = new ResizeObserver(aim);
+    grow.observe(document.body);
     return () => {
+      grow.disconnect();
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("hashchange", armAim);
+      for (const type of input) window.removeEventListener(type, cancelAim);
+      ScrollTrigger.removeEventListener("refresh", aim);
       gsap.ticker.remove(tick);
       lenis.destroy();
       delete window.__lenis;
@@ -38,6 +69,7 @@ export function MotionRoot() {
   useGSAP(
     () => {
       if (!location.hash) window.__lenis?.scrollTo(0, { immediate: true, force: true });
+      else armAim(); // arriving from another page on a hash (Contact from /work)
       const tier = getTier();
       if (tier === "still") return;
       const small = isMobile() || tier === "lite";

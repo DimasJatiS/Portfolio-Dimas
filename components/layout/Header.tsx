@@ -11,14 +11,15 @@ const NAV = [
   { id: "work", page: "/work" },
   { id: "activities", page: "/activities" },
   { id: "about" },
-  { id: "contact" },
+  // Lands on the form itself; the section top is a full-screen title and sunrise above it.
+  { id: "contact", hash: "contact-form" },
 ] as const;
 
 function NavLink({ item, className, onClick, children }: { item: (typeof NAV)[number]; className?: string; onClick?: () => void; children: React.ReactNode }) {
   const pathname = usePathname();
   if (!("page" in item))
     return (
-      <SectionLink id={item.id} className={className} onClick={onClick}>
+      <SectionLink id={"hash" in item ? item.hash : item.id} className={className} onClick={onClick}>
         {children}
       </SectionLink>
     );
@@ -34,19 +35,9 @@ function NavLink({ item, className, onClick, children }: { item: (typeof NAV)[nu
 function SectionLink({ id, className, onClick, children }: { id: string; className?: string; onClick?: () => void; children: React.ReactNode }) {
   const onHome = usePathname() === "/";
   return onHome ? (
-    <a
-      href={`#${id}`}
-      className={className}
-      onClick={(e) => {
-        if (!onClick) return;
-        // From the menu: Lenis is stopped while the dialog is open and ignores scrollTo, so restart it first.
-        e.preventDefault();
-        onClick();
-        const lenis = window.__lenis;
-        if (lenis) lenis.scrollTo(`#${id}`);
-        else document.getElementById(id)?.scrollIntoView();
-      }}
-    >
+    // From the menu, onClick restarts Lenis (stopped while the dialog is open) before Lenis's own
+    // window click handler scrolls to the hash, so menu and header links share one path.
+    <a href={`#${id}`} className={className} onClick={onClick}>
       {children}
     </a>
   ) : (

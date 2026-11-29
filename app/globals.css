@@ -66,8 +66,9 @@ html {
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
 }
-/* Lenis.scrollTo already subtracts scroll-padding; only native scrolling needs it. */
-html:not(.lenis) {
+/* Anchors clear the fixed header. Native jumps use it directly and Lenis.scrollTo reads it from
+   <html>, so it must apply with Lenis on too (it subtracted 0 and the form hid under the header). */
+html {
   scroll-padding-top: calc(var(--header-h) + 16px);
 }
 html.lenis,

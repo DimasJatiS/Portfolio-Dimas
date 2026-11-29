@@ -46,12 +46,13 @@ export function Experience({ label, items }: Props) {
     return () => clearTimeout(id);
   }, [open]);
 
-  // One trigger per row; end "max" keeps every row above the line open.
+  // One trigger per row that never ends, so every row above the line stays open. Not "max": at the
+  // very bottom the trigger counts as finished, every row closes and the page drops ~2000px (Header does the same).
   useGSAP(
     () => {
       ref.current!.querySelectorAll<HTMLElement>("[data-row]").forEach((row) => {
         const slug = row.dataset.row!;
-        ScrollTrigger.create({ trigger: row, start: "top 60%", end: "max", onToggle: (self) => set(slug, self.isActive) });
+        ScrollTrigger.create({ trigger: row, start: "top 60%", end: Number.MAX_SAFE_INTEGER, onToggle: (self) => set(slug, self.isActive) });
       });
     },
     { scope: ref },

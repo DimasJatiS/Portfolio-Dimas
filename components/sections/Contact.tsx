@@ -135,7 +135,7 @@ export function Contact({ label, panel, settings, form }: Props) {
         >
           <SunReflection sun={SUN_W} skip={SEA_TOP} />
         </div>
-        <div className="container-x relative grid gap-16 pb-[clamp(64px,10vh,120px)] lg:grid-cols-12">
+        <div id="contact-form" className="container-x relative grid gap-16 pb-[clamp(64px,10vh,120px)] lg:grid-cols-12">
           <div className="lg:col-span-7">
             {form.mode === "live" && <ContactForm siteKey={form.siteKey} />}
             {form.mode === "note" && (

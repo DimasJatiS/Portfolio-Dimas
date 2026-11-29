@@ -20,7 +20,7 @@ export async function getSequence(locale: Locale): Promise<SequenceItem[]> {
     ...activities
       .filter((x) => x.hasDetail)
       .map((x) => ({ key: `activity-${x.slug}`, href: `/activities/${x.slug}`, title: x.title, label: a("related"), glyph: x.glyph })),
-    { key: "contact", href: "/#contact", title: nav("contact"), label: t("home"), glyph: "chat" },
+    { key: "contact", href: "/#contact-form", title: nav("contact"), label: t("home"), glyph: "chat" },
   ];
 }
 
