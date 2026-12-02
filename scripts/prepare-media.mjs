@@ -28,6 +28,8 @@ const SOURCES = {
   shardfall: { dir: "shardfall-game", cover: "cover.jpeg", gallery: ["gameplay 1.jpeg", "gameplay 2.jpeg", "gameplay 3.jpeg"], band: true },
   // Full-screen macOS screenshots: `cropTop` drops the 50 px menu bar.
   chainfolio: { dir: "Chainfolio", cover: "Main.png", gallery: ["login.png", "Register.png"], cropTop: 50 },
+  // Streamlit dashboard tabs at 1440x900 @2x: overview, power mix, oil & gas prices, data quality.
+  "energy-pipeline": { dir: "energy-pipeline", cover: "tab-1.png", gallery: ["tab-2.png", "tab-3.png", "tab-4.png"] },
 };
 
 /**

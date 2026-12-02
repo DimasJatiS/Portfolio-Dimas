@@ -27,6 +27,9 @@ export type RawSettings = {
   cvUrl?: string;
 };
 
+/** A headline number for the card bento: "0.79" + "ROC-AUC (audio only: 0.65)". */
+export type RawMetric = { value?: I18n; label?: I18n };
+
 export type RawDecision = { title?: I18n; body?: I18n; code?: { language?: string; code?: string } };
 
 export type RawProject = {
@@ -40,6 +43,7 @@ export type RawProject = {
   duration?: string;
   team?: string;
   stack?: string[];
+  metrics?: RawMetric[];
   glyph?: GlyphId;
   cover?: RawImage;
   galleryTile?: boolean;
@@ -93,6 +97,8 @@ export type Settings = {
   cvUrl?: string;
 };
 
+export type Metric = { value: string; label: string };
+
 export type Decision = { title: string; body: string; code?: { language: string; code: string } };
 
 export type Project = {
@@ -105,6 +111,7 @@ export type Project = {
   duration?: string;
   team?: string;
   stack: string[];
+  metrics: Metric[];
   glyph: GlyphId;
   cover?: Img;
   galleryTile: boolean;

@@ -59,7 +59,7 @@ describe("seed", () => {
     expect(years).toEqual([...years].sort().reverse());
     const starts = content.activities.map((a) => a.startYear ?? "");
     expect(starts).toEqual([...starts].sort().reverse());
-    expect(content.projects[0]!.slug).toBe("chainfolio");
+    expect(content.projects[0]!.slug).toBe("tbxpert");
   });
   it("has the six activities, newest first", () =>
     expect(resolveContent(seed, "en").activities.map((a) => a.slug)).toEqual([
@@ -74,6 +74,13 @@ describe("seed", () => {
     expect(content.activities.find((a) => a.slug === "revogy-2026")!.title).toBe("Operator IT, REVOGY 2026");
     expect(content.activities.find((a) => a.slug === "dbl-yogyakarta-2025")!.title).toBe("Tim medis, DBL Yogyakarta 2025");
     expect(content.activities.find((a) => a.slug === "sre-ugm")!.summary).toBe("Tim solar & elektronika di divisi Research and Innovation.");
+  });
+  it("gives every metric a value and label in both languages, and keeps unmeasured placeholders out", () => {
+    const metrics = seed.projects.flatMap((p) => p.metrics ?? []);
+    expect(metrics.length).toBeGreaterThan(0);
+    for (const m of metrics)
+      for (const t of [m.value?.en, m.value?.id, m.label?.en, m.label?.id]) expect(t).toMatch(/^[^[\]]+$/);
+    expect(resolveContent(seed, "id").projects.find((p) => p.slug === "tbxpert")!.metrics[0]!.value).toBe("0,79");
   });
   it("gives every project a cover", () => expect(content.projects.every((p) => p.cover)).toBe(true));
   it("drops a gallery photo that repeats the activity cover", () => {
@@ -134,7 +141,8 @@ describe("buildGalleryTiles", () => {
     expect(new Set(tiles.map((t) => t.project.slug)).size).toBe(tiles.length);
   });
   it("only falls back to a glyph for a project without a cover", () => {
-    const noCover = projects.map((p, i) => (i === 0 ? { ...p, cover: undefined } : p));
+    // 7 projects for 7 slots: with more, a project without a cover is the one left out.
+    const noCover = projects.slice(0, 7).map((p, i) => (i === 0 ? { ...p, cover: undefined } : p));
     const tiles = buildGalleryTiles(noCover);
     expect(tiles.filter((t) => t.kind === "glyph").map((t) => t.project.slug)).toEqual([noCover[0]!.slug]);
   });

@@ -20,6 +20,21 @@ export const project = defineType({
     defineField({ name: "team", type: "string", group: "card" }),
     defineField({ name: "stack", type: "array", group: "card", of: [{ type: "string" }], options: { layout: "tags" } }),
     defineField({
+      name: "metrics",
+      title: "Headline numbers",
+      type: "array",
+      group: "card",
+      description: "Shown as a bento on the home card. The first one is the largest. Only numbers you can source.",
+      of: [
+        defineArrayMember({
+          type: "object",
+          fields: [defineField({ name: "value", type: "localeString", description: "e.g. 0.79, 52, 60 s" }), defineField({ name: "label", type: "localeString" })],
+          preview: { select: { title: "value.en", subtitle: "label.en" } },
+        }),
+      ],
+      validation: (r) => r.max(4),
+    }),
+    defineField({
       name: "glyph",
       type: "string",
       group: "card",

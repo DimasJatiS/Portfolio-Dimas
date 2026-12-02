@@ -1,6 +1,7 @@
 // One-off import of the local seed (lib/content/seed.ts) into the Sanity dataset.
 // Run from studio/: `pnpm exec sanity exec scripts/import-seed.ts --with-user-token`.
 // Idempotent (createOrReplace with fixed ids), so re-running overwrites edits made in the Studio.
+// `ONLY=project-<slug>` imports just that document and leaves every other one (and its Studio edits) alone.
 import { createReadStream } from "node:fs";
 import { basename, resolve } from "node:path";
 import { getCliClient } from "sanity/cli";
@@ -53,6 +54,7 @@ for (const p of seed.projects)
     duration: p.duration,
     team: p.team,
     stack: p.stack,
+    metrics: p.metrics?.map((m, i) => ({ _key: `m${i}`, value: loc("localeString", m.value), label: loc("localeString", m.label) })),
     glyph: p.glyph,
     galleryTile: p.galleryTile,
     liveUrl: p.liveUrl,
@@ -85,11 +87,15 @@ for (const a of seed.activities)
   });
 seed.skills.forEach((g, i) => docs.push({ _id: `skill-${i + 1}`, _type: "skillGroup", title: loc("localeString", g.title), items: g.items, order: i + 1 }));
 
+const only = process.env.ONLY;
+const picked = only ? docs.filter((d) => d._id === only) : docs;
+if (!picked.length) throw new Error(`no seed document with id ${only}`);
+
 const tx = client.transaction();
-// Imported docs use fixed ids; drop the ones whose slug left the seed (e.g. a renamed project).
+// Imported docs use fixed ids; drop the ones whose slug left the seed (e.g. a renamed project). Skipped for ONLY.
 const keep = new Set(docs.map((d) => d._id));
-const stale = await client.fetch<string[]>(`*[(_type == "project" && _id match "project-*") || (_type == "activity" && _id match "activity-*")]._id`);
+const stale = only ? [] : await client.fetch<string[]>(`*[(_type == "project" && _id match "project-*") || (_type == "activity" && _id match "activity-*")]._id`);
 for (const id of stale) if (!keep.has(id)) tx.delete(id);
-for (const d of docs) tx.createOrReplace(JSON.parse(JSON.stringify(d)) as { _id: string; _type: string });
+for (const d of picked) tx.createOrReplace(JSON.parse(JSON.stringify(d)) as { _id: string; _type: string });
 await tx.commit();
-console.log(`imported ${docs.length} documents, ${uploaded.size} images`);
+console.log(`imported ${picked.length} documents, ${uploaded.size} images`);

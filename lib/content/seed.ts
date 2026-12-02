@@ -1,7 +1,7 @@
 import type { PortableTextBlock } from "next-sanity";
 import activityMedia from "./activity-media.json";
 import media from "./media.json";
-import type { I18n, RawContent, RawDecision, RawImage } from "./types";
+import type { I18n, RawContent, RawDecision, RawImage, RawMetric } from "./types";
 
 /** Plain paragraphs as portable text (same shape Sanity stores). */
 const blocks = (...paragraphs: string[]): PortableTextBlock[] =>
@@ -11,6 +11,12 @@ const rich = (en: string[], id: string[]): I18n<PortableTextBlock[]> => ({ en: b
 const decision = ([enTitle, enBody]: [string, string], [idTitle, idBody]: [string, string]): RawDecision => ({
   title: { en: enTitle, id: idTitle },
   body: { en: enBody, id: idBody },
+});
+
+/** `metric(["0.79", "ROC-AUC"], ["0,79", "ROC-AUC"])`; each number comes from docs/Data & Narasi Proyek - Magang.md. */
+const metric = ([enValue, enLabel]: [string, string], [idValue, idLabel]: [string, string]): RawMetric => ({
+  value: { en: enValue, id: idValue },
+  label: { en: enLabel, id: idLabel },
 });
 
 function activityPhoto(slug: keyof typeof activityMedia, index: number, alt: I18n): RawImage {
@@ -52,18 +58,99 @@ export const seed: RawContent = {
   },
   projects: [
     {
-      title: "TBXpert",
-      slug: "tbxpert",
+      title: "ASEAN Energy Data Pipeline",
+      slug: "energy-pipeline",
       featured: true,
       order: 3,
       summary: {
-        en: "AI app that screens for tuberculosis from cough audio, with medication reminders.",
-        id: "Aplikasi AI untuk skrining TBC dari audio batuk, dilengkapi pengingat minum obat.",
+        en: "Daily pipeline that turns ASEAN power-mix and oil & gas price data from 2 public APIs into tested Snowflake marts and a live dashboard.",
+        id: "Pipeline harian yang mengolah data bauran listrik ASEAN serta harga migas dari 2 API publik menjadi mart Snowflake yang teruji dan dashboard live.",
+      },
+      role: "Solo data engineer",
+      year: "2026",
+      team: "Solo",
+      stack: ["Python", "AWS S3", "Snowflake", "dbt", "DuckDB", "GitHub Actions", "Streamlit"],
+      metrics: [
+        metric(["6", "countries, refreshed daily"], ["6", "negara, diperbarui tiap hari"]),
+        metric(["116", "automated tests (57 dbt + 59 Python)"], ["116", "tes otomatis (57 dbt + 59 Python)"]),
+        metric(["26", "downstream models blocked when bad data arrives"], ["26", "model turunan diblokir saat data rusak masuk"]),
+      ],
+      glyph: "bolt",
+      cover: cover("energy-pipeline", "ASEAN Energy Data Pipeline"),
+      gallery: gallery("energy-pipeline", "ASEAN Energy Data Pipeline"),
+      galleryTile: true,
+      liveUrl: "https://aseanergy-pipeline.streamlit.app/",
+      repoUrl: "https://github.com/DimasJatiS/Energy-pipeline",
+      problem: rich(
+        [
+          "An energy infrastructure company or an oil & gas EPC contractor asks the same questions every week: how dependent each ASEAN grid is on gas and coal, where gas-fired generation is growing, and where Brent, WTI and Henry Hub prices are heading.",
+          "The answers sit in separate APIs (Ember for generation and carbon intensity, EIA for spot prices), and both providers revise past data, so a one-off spreadsheet goes stale and silently wrong.",
+        ],
+        [
+          "Perusahaan infrastruktur energi atau kontraktor EPC migas menanyakan hal yang sama setiap minggu: seberapa bergantung jaringan listrik tiap negara ASEAN pada gas dan batu bara, di mana pembangkitan gas tumbuh, dan ke mana arah harga Brent, WTI, dan Henry Hub.",
+          "Jawabannya tersebar di API yang berbeda (Ember untuk pembangkitan dan intensitas karbon, EIA untuk harga spot), dan keduanya merevisi data lama, sehingga spreadsheet sekali jadi cepat usang dan diam-diam salah.",
+        ],
+      ),
+      process: rich(
+        [
+          "A GitHub Actions job runs every day at 06:17 WIB for six countries: Indonesia, Singapore, Malaysia, Thailand, Viet Nam and the Philippines. Python pulls the APIs with retries and pagination, checks every response against a schema contract, and writes it unchanged to S3 as NDJSON with lineage columns.",
+          "Snowflake loads the files with COPY INTO through a storage integration, and dbt turns them into staging, intermediate and mart models. A Streamlit dashboard with four tabs (overview, power mix, oil & gas prices, data quality) reads a small CSV snapshot, so it needs no database and no secrets.",
+        ],
+        [
+          "Job GitHub Actions berjalan setiap hari pukul 06.17 WIB untuk enam negara: Indonesia, Singapura, Malaysia, Thailand, Vietnam, dan Filipina. Python menarik data dari API dengan retry dan paginasi, memeriksa setiap respons terhadap kontrak skema, lalu menyimpannya apa adanya ke S3 sebagai NDJSON beserta kolom lineage.",
+          "Snowflake memuat file dengan COPY INTO melalui storage integration, lalu dbt mengolahnya menjadi model staging, intermediate, dan mart. Dashboard Streamlit dengan empat tab (ringkasan, bauran listrik, harga migas, kualitas data) membaca snapshot CSV kecil, sehingga tidak butuh database maupun secret.",
+        ],
+      ),
+      decisions: [
+        decision(
+          ["Immutable raw layer, typed in staging", "Every file in S3 is exactly what the API returned, and raw columns are text. History can be re-modelled without calling the APIs again, and a schema surprise becomes a test failure instead of a broken load."],
+          ["Lapisan raw tidak diubah, tipe data di staging", "Setiap file di S3 persis seperti yang dikirim API, dan kolom raw bertipe teks. Riwayat bisa dimodelkan ulang tanpa memanggil API lagi, dan perubahan skema muncul sebagai test gagal, bukan load yang rusak."],
+        ),
+        decision(
+          ["Overlapping windows instead of upserts", "Each run re-pulls the last 5 years, 24 months or 45 days and staging keeps the newest version per key, so revisions from Ember and EIA are handled without any upsert logic in Python."],
+          ["Jendela tumpang-tindih, bukan upsert", "Setiap run menarik ulang 5 tahun, 24 bulan, atau 45 hari terakhir, dan staging menyimpan versi terbaru per kunci, sehingga revisi dari Ember dan EIA tertangani tanpa logika upsert di Python."],
+        ),
+        decision(
+          ["Quality gates that are proven to fail", "57 dbt tests check grain, ranges, shares summing to 100 % and plausible prices. A chaos test in CI injects broken records and the build must fail, so a failing test skips every downstream model before bad data reaches the marts."],
+          ["Quality gate yang terbukti bisa gagal", "57 test dbt memeriksa grain, rentang nilai, total pangsa 100 %, dan harga yang masuk akal. Chaos test di CI menyuntikkan data rusak dan build wajib gagal, sehingga test yang gagal melewati semua model turunan sebelum data buruk sampai ke mart."],
+        ),
+        decision(
+          ["Least privilege, no stored passwords", "The pipeline's IAM user can only write to the raw/ prefix, Snowflake reads S3 through a storage integration, and the Snowflake service user signs in with a key pair."],
+          ["Hak akses minimum, tanpa password tersimpan", "User IAM pipeline hanya bisa menulis ke prefix raw/, Snowflake membaca S3 lewat storage integration, dan service user Snowflake masuk dengan key pair."],
+        ),
+      ],
+      results: rich(
+        [
+          "Singapore generates 91.1 % of its electricity from gas. Indonesia went further into coal, from 53.3 % in 2015 to 69.4 % in 2025, the most carbon-intensive grid in the set at 705 gCO2/kWh, while its gas generation still grew by 5.7 TWh.",
+          "Viet Nam is the outlier: gas generation fell from 48.2 to 19.7 TWh while renewables reached 46 %. Brent averaged $101/bbl in 2022 and $69.1 in 2025.",
+          "The offline demo runs the real ingestion code end to end in about two minutes (71 dbt nodes). The chaos run shows 4 failing tests and 26 downstream nodes skipped.",
+        ],
+        [
+          "Singapura menghasilkan 91,1 % listriknya dari gas. Indonesia justru makin bergantung pada batu bara, dari 53,3 % pada 2015 menjadi 69,4 % pada 2025, jaringan paling intensif karbon di set ini (705 gCO2/kWh), sementara pembangkitan gasnya tetap naik 5,7 TWh.",
+          "Vietnam berbeda sendiri: pembangkitan gas turun dari 48,2 ke 19,7 TWh, sementara energi terbarukan mencapai 46 %. Rata-rata Brent 101 USD/barel pada 2022 dan 69,1 USD pada 2025.",
+          "Demo offline menjalankan kode ingestion asli dari awal sampai akhir dalam sekitar dua menit (71 node dbt). Chaos run menunjukkan 4 test gagal dan 26 node turunan dilewati.",
+        ],
+      ),
+    },
+    {
+      title: "TBXpert",
+      slug: "tbxpert",
+      featured: true,
+      order: 1,
+      summary: {
+        en: "AI app that screens for tuberculosis from a cough recording and 9 clinical answers, with medication reminders.",
+        id: "Aplikasi AI yang menyaring TBC dari rekaman batuk dan 9 jawaban klinis, dilengkapi pengingat minum obat.",
       },
       role: "AI engineer & backend integration",
       year: "2026",
+      duration: "3 Month",
       team: "Sakha Syakh (lead) · Aditya Lucky Zulkarnaen (backend) · Tito Alla Khairi (frontend)",
       stack: ["Flutter", "FastAPI", "HeAR embeddings", "Gemini API", "Firebase"],
+      metrics: [
+        metric(["0.79", "ROC-AUC (audio only: 0.65)"], ["0,79", "ROC-AUC (audio saja: 0,65)"]),
+        metric(["82%", "of TB cases caught"], ["82%", "kasus TB terdeteksi"]),
+        metric(["2×", "MCC after adding clinical data"], ["2×", "MCC setelah data klinis ditambahkan"]),
+      ],
       glyph: "tbxxpert",
       cover: cover("tbxxpert", "TBXpert"),
       galleryTile: true,
@@ -74,11 +161,11 @@ export const seed: RawContent = {
       ),
       process: rich(
         [
-          "TBXpert only asks for a recorded cough. The recording goes to a model I trained on normal and TB cough data, and the result is shown as an early screening. It is not a diagnosis: the app always points the user to a doctor for a proper check.",
+          "TBXpert asks for a recorded cough plus a few clinical answers. Both go to a model I trained on normal and TB cough data, and the result is shown as an early screening. It is not a diagnosis: the app always points the user to a doctor for a proper check.",
           "I served the model as a separate API (TBC Audio Classifier, packaged with Docker), so the Flutter app calls a single endpoint, and I worked on the part of the backend that connects the online model to the app's screening logic. Around it the team added a Gemini chatbot for questions about TB, medication reminders synced to Google Calendar, and an automatic email to the person in charge when a patient misses a dose confirmation.",
         ],
         [
-          "TBXpert cukup meminta pengguna merekam suara batuk. Rekaman dikirim ke model AI yang saya latih dari dataset batuk normal dan batuk TB, lalu hasilnya ditampilkan sebagai skrining awal. Hasil ini bukan diagnosis: aplikasi selalu mengarahkan pengguna berkonsultasi ke dokter untuk pemeriksaan lanjutan.",
+          "TBXpert meminta pengguna merekam suara batuk dan mengisi beberapa data klinis. Keduanya dikirim ke model AI yang saya latih dari dataset batuk normal dan batuk TB, lalu hasilnya ditampilkan sebagai skrining awal. Hasil ini bukan diagnosis: aplikasi selalu mengarahkan pengguna berkonsultasi ke dokter untuk pemeriksaan lanjutan.",
           "Model saya sajikan sebagai API terpisah (TBC Audio Classifier, dikemas dengan Docker) sehingga aplikasi Flutter hanya memanggil satu endpoint, dan saya ikut mengerjakan bagian backend yang menyambungkan model yang sudah online ke logika skrining aplikasi. Di sekelilingnya tim menambahkan chatbot Gemini untuk pertanyaan seputar TB, pengingat obat yang tersinkron ke Google Calendar, dan email otomatis ke PIC bila pasien terlambat mengonfirmasi dosis.",
         ],
       ),
@@ -88,13 +175,17 @@ export const seed: RawContent = {
           ["Embedding HeAR, bukan model audio dari nol", "Dataset batuk TB kecil, jadi klasifier ringan (DNN/MLP) di atas embedding audio kesehatan yang sudah terlatih lebih masuk akal daripada melatih model besar."],
         ),
         decision(
+          ["Cough audio plus clinical data", "Cough audio alone was a weak signal on this small dataset, so the deployed model also takes clinical data. The side-by-side numbers are in the results."],
+          ["Audio batuk ditambah data klinis", "Audio batuk saja ternyata sinyal yang lemah untuk dataset sekecil ini, jadi model yang dipakai juga menerima data klinis. Perbandingan angkanya ada di bagian hasil."],
+        ),
+        decision(
           ["Screening, not diagnosis", "Every result points to a doctor, because the model can be wrong and medical decisions belong to health workers."],
           ["Skrining, bukan diagnosis", "Setiap hasil selalu mengarahkan ke dokter, karena model bisa salah dan keputusan medis tetap milik tenaga kesehatan."],
         ),
       ],
       results: rich(
-        ["Finalist at the GDGoC UGM competition.", "The full flow works in the app: record a cough, get a screening result, get referred to a doctor, plus the chatbot and medication reminders."],
-        ["Finalis kompetisi GDGoC UGM.", "Alur lengkap berjalan di aplikasi: rekam batuk, hasil skrining, arahan ke dokter, ditambah chatbot dan pengingat obat."],
+        ["Finalist at the GDGoC UGM competition.", "Adding clinical data to the cough audio raised ROC-AUC from 0.65 to 0.79 and MCC from 0.14 to 0.31. The deployed model catches 82 % of TB cases (recall 0.82) at 0.42 precision, a trade-off that suits screening: a missed case costs more than an extra referral to a doctor.", "The full flow works in the app: record a cough, get a screening result, get referred to a doctor, plus the chatbot and medication reminders."],
+        ["Finalis kompetisi GDGoC UGM.", "Menambahkan data klinis ke audio batuk menaikkan ROC-AUC dari 0,65 menjadi 0,79 dan MCC dari 0,14 menjadi 0,31. Model yang dipakai menangkap 82 % kasus TB (recall 0,82) dengan presisi 0,42, kompromi yang cocok untuk skrining: kasus yang terlewat lebih mahal daripada satu rujukan tambahan ke dokter.", "Alur lengkap berjalan di aplikasi: rekam batuk, hasil skrining, arahan ke dokter, ditambah chatbot dan pengingat obat."],
       ),
       gallery: gallery("tbxxpert", "TBXpert"),
     },
@@ -102,14 +193,15 @@ export const seed: RawContent = {
       title: "AI CV Screen",
       slug: "ai-cv-screen",
       featured: true,
-      order: 5,
+      order: 3,
       summary: {
         en: "Recruitment screening that reads CVs with Gemini and scores candidates by skill relevance.",
         id: "Screening rekrutmen yang membaca CV dengan Gemini dan memberi skor kandidat berdasarkan relevansi skill.",
       },
       role: "Backend & AI logic",
       year: "2026",
-      team: "Ihsan Dwi Andika (frontend)",
+      duration: "1 Month",
+      team: "Gayuh Mukti Aji (Frontend)",
       stack: ["Node.js", "Gemini API", "PostgreSQL", "Prisma", "Next.js"],
       glyph: "cv",
       cover: cover("ai-cv-screen", "AI CV Screen"),
@@ -152,8 +244,14 @@ export const seed: RawContent = {
       },
       role: "Full-stack developer",
       year: "2025",
+      duration: "6 Month",
       team: "Alvista Maula Zahra (PM) · Daffa Abiyyu Dzulfikar (frontend) · Rizki Nur Ikhsan (UI/UX)",
       stack: ["Laravel", "MySQL", "Kotlin", "Express", "Prisma", "PostgreSQL"],
+      metrics: [
+        metric(["26", "REST endpoints I built"], ["26", "endpoint REST yang saya bangun"]),
+        metric(["2", "platforms, one deal flow"], ["2", "platform, satu alur transaksi"]),
+        metric(["0", "money released before both sides agree"], ["0", "dana cair sebelum kedua pihak sepakat"]),
+      ],
       glyph: "chat",
       cover: cover("inofa", "Innofa"),
       galleryTile: true,
@@ -179,8 +277,8 @@ export const seed: RawContent = {
         ),
       ],
       results: rich(
-        ["Both the web app and the Android app run the full flow: search, chat, contract and held payment.", "Tested by friends playing both developer and client."],
-        ["Aplikasi web dan Android sama-sama menjalankan alur lengkap: pencarian, chat, kontrak, dan pembayaran tertahan.", "Diuji oleh teman yang mencoba peran developer dan klien."],
+        ["I built the Android app's backend alone: 26 REST endpoints covering JWT auth, developer and client roles, profiles, portfolios, projects and developer search, deployed on Vercel. Both apps run the full deal flow, from search to chat, contract and held payment."],
+        ["Saya membangun backend aplikasi Android sendiri: 26 endpoint REST untuk autentikasi JWT, peran developer dan klien, profil, portofolio, proyek, dan pencarian developer, di-deploy di Vercel. Kedua aplikasi menjalankan alur transaksi lengkap, dari pencarian ke chat, kontrak, dan pembayaran tertahan."],
       ),
       gallery: gallery("inofa", "Innofa"),
     },
@@ -189,8 +287,8 @@ export const seed: RawContent = {
       slug: "bloomarie-store",
       order: 7,
       summary: {
-        en: "Flower bouquet store where buyers design their own bouquet and pay through a payment gateway.",
-        id: "Toko buket bunga tempat pembeli merancang buketnya sendiri dan membayar lewat payment gateway.",
+        en: "Flower shop where buyers design their own bouquet; built solo with PHP and MySQL, with a 4-module admin panel.",
+        id: "Toko bunga tempat pembeli merancang buketnya sendiri; dibangun sendiri dengan PHP dan MySQL, dengan panel admin 4 modul.",
       },
       role: "Full-stack developer",
       year: "2025",
@@ -241,8 +339,14 @@ export const seed: RawContent = {
       },
       role: "Frontend developer",
       year: "2026",
-      team: "Alvista Maula Zahra (lead) · Daffa Abiyyu Dzulfikar (backend) · Rizki Nur Ikhsan (UI/UX)",
+      duration: "6 month",
+      repoUrl: "https://github.com/SIA-UGN/Fe-SIA-UGN.git",
+      team: "Alvista Maula Zahra (lead) · Daffa Abiyyu Dzulfiqar (backend) · Rizki Nur Ikhsan (UI/UX)",
       stack: ["Next.js"],
+      metrics: [
+        metric(["4", "services in one system"], ["4", "layanan dalam satu sistem"]),
+        metric(["3", "roles, separate flows"], ["3", "peran, alur terpisah"]),
+      ],
       glyph: "grid",
       cover: cover("siakad", "SIAKAD"),
       galleryTile: true,
@@ -278,13 +382,20 @@ export const seed: RawContent = {
       slug: "shardfall",
       order: 2,
       summary: {
-        en: "A 5-minute browser battle royale where a Monad smart contract, not the organiser, holds the tickets and pays the prizes.",
-        id: "Battle royale 5 menit di browser; tiket dan hadiah turnamen dipegang smart contract di Monad, bukan panitia.",
+        en: "5-minute multiplayer game built at a hackathon, where a tested smart contract holds the entry fees and pays the winners.",
+        id: "Game multiplayer 5 menit yang dibuat di hackathon; smart contract yang teruji memegang uang tiket dan membayar pemenang.",
       },
       role: "Smart contract & Web3 developer",
       year: "2026",
+      duration: "8 hours",
+      liveUrl: "https://shardfall-5o8f.vercel.app/",
       team: "Delviano Khayru Attahira (backend) · Prihastomo Budi Satrio (frontend)",
       stack: ["Solidity", "Hardhat", "Monad", "Colyseus", "React", "Three.js"],
+      metrics: [
+        metric(["9", "contract tests"], ["9", "tes kontrak"]),
+        metric(["1", "transaction pays the top 3"], ["1", "transaksi membayar 3 besar"]),
+        metric(["0", "player funds held by the server"], ["0", "dana pemain dipegang server"]),
+      ],
       glyph: "console",
       cover: cover("shardfall", "Shardfall"),
       galleryTile: true,
@@ -335,8 +446,14 @@ export const seed: RawContent = {
       },
       role: "Solo developer",
       year: "2026",
+      duration: "Under Development",
       team: "Solo",
       stack: ["Laravel 13", "Vue 3", "MySQL", "Docker", "GitHub Actions"],
+      metrics: [
+        metric(["52", "automated tests"], ["52", "tes otomatis"]),
+        metric(["1", "command to run the whole stack"], ["1", "perintah untuk menjalankan semuanya"]),
+        metric(["60 s", "price cache"], ["60 dtk", "cache harga"]),
+      ],
       glyph: "portfolio",
       cover: cover("chainfolio", "ChainFolio"),
       gallery: gallery("chainfolio", "ChainFolio"),
@@ -371,8 +488,8 @@ export const seed: RawContent = {
         ),
       ],
       results: rich(
-        ["The whole stack starts with one Docker Compose command.", "Every push builds an image automatically with GitHub Actions and stores it in the GitHub Container Registry."],
-        ["Seluruh stack menyala dengan satu perintah Docker Compose.", "Setiap push membangun image secara otomatis lewat GitHub Actions dan menyimpannya di GitHub Container Registry."],
+        ["52 PHPUnit tests cover sign-up, holdings, transactions and the profit-and-loss calculator, and they run before any image is published.", "The whole stack starts with one Docker Compose command.", "Every push builds an image automatically with GitHub Actions and stores it in the GitHub Container Registry."],
+        ["52 tes PHPUnit mencakup pendaftaran, kepemilikan koin, transaksi, dan kalkulator untung/rugi, dan dijalankan sebelum image dipublikasikan.", "Seluruh stack menyala dengan satu perintah Docker Compose.", "Setiap push membangun image secara otomatis lewat GitHub Actions dan menyimpannya di GitHub Container Registry."],
       ),
     },
   ],

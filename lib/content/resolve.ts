@@ -49,6 +49,7 @@ function resolveProject(p: RawProject, locale: Locale): Project {
     duration: p.duration,
     team: p.team,
     stack: p.stack ?? [],
+    metrics: (p.metrics ?? []).map((m) => ({ value: pick(m.value, locale) ?? "", label: pick(m.label, locale) ?? "" })).filter((m) => m.value && m.label),
     glyph: isGlyph(p.glyph) ? p.glyph : "generic",
     cover: resolveImage(p.cover, locale, p.title),
     galleryTile: p.galleryTile !== false,

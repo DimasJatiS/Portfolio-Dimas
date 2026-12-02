@@ -9,7 +9,7 @@ export const contentQuery = defineQuery(`{
     email, linkedin, github, repoUrl, "cvUrl": cv.asset->url
   },
   "projects": *[_type == "project" && defined(slug.current)] | order(order asc){
-    title, "slug": slug.current, featured, order, summary, role, year, duration, team, stack, glyph,
+    title, "slug": slug.current, featured, order, summary, role, year, duration, team, stack, metrics, glyph,
     galleryTile, liveUrl, repoUrl, problem, process, results, decisions,
     "cover": cover${image}, "gallery": gallery[]${image}
   },

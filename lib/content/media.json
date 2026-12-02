@@ -182,5 +182,30 @@
         "height": 732
       }
     ]
+  },
+  "energy-pipeline": {
+    "cover": {
+      "src": "/projects/energy-pipeline/cover.09cf5045.jpg",
+      "color": "/projects/energy-pipeline/cover-color.87eac52b.jpg",
+      "width": 2560,
+      "height": 1600
+    },
+    "gallery": [
+      {
+        "src": "/projects/energy-pipeline/gallery-1.4b4969dc.jpg",
+        "width": 1200,
+        "height": 750
+      },
+      {
+        "src": "/projects/energy-pipeline/gallery-2.e738b960.jpg",
+        "width": 1200,
+        "height": 750
+      },
+      {
+        "src": "/projects/energy-pipeline/gallery-3.aadd85b4.jpg",
+        "width": 1200,
+        "height": 750
+      }
+    ]
   }
 }

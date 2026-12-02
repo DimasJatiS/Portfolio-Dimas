@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef } from "react";
 import { Glyph } from "@/components/artwork/Glyph";
 import { Link } from "@/i18n/navigation";
-import type { Project } from "@/lib/content/types";
+import type { Metric, Project } from "@/lib/content/types";
 import { gsap, getTier, isMobile, SCRUB, useGSAP } from "@/lib/motion/gsap";
 
 // Card actions: house pills, enlarged to a 44 px target with larger, heavier text.
@@ -28,6 +28,25 @@ function ExternalLinks({ project }: { project: Project }) {
         </a>
       )}
     </>
+  );
+}
+
+/** Headline numbers as a bento: one row beside the cover on desktop; below that, an odd count gives the first one the full row. */
+function MetricBento({ metrics }: { metrics: Metric[] }) {
+  if (metrics.length === 0) return null;
+  const wide = metrics.length % 2 === 1;
+  return (
+    <dl className="grid grid-cols-2 gap-2 lg:grid-flow-col lg:grid-cols-none lg:auto-cols-fr lg:col-start-2 lg:row-start-3">
+      {metrics.map((m, i) => (
+        <div
+          key={i}
+          className={`flex flex-col-reverse justify-end gap-1 rounded-[16px] border border-line bg-[color-mix(in_srgb,var(--fg)_4%,var(--surface))] p-3 sm:p-4 ${wide && i === 0 ? "col-span-2 sm:flex-row-reverse sm:items-end sm:gap-4 lg:col-span-1 lg:flex-col-reverse lg:items-stretch lg:gap-1" : ""}`}
+        >
+          <dt className="text-sm leading-snug text-muted">{m.label}</dt>
+          <dd className={`shrink-0 font-display leading-none font-bold tracking-[-0.03em] ${i === 0 ? "text-[clamp(40px,4vw,60px)] text-accent" : "text-[clamp(28px,2.6vw,38px)]"}`}>{m.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -56,7 +75,7 @@ export function FeaturedCards({ projects }: { projects: Project[] }) {
     <ol ref={ref} className="container-x flex flex-col gap-[12vh] pt-[8vh] pb-[16vh]" aria-label={t("featured")}>
       {projects.map((p, i) => (
         <li key={p.slug} className="sm:sticky" style={{ top: `calc(var(--header-h) + 16px + ${i * 18}px)` }}>
-          <article data-card className="relative mx-auto grid max-w-[1180px] gap-6 rounded-[24px] border border-line bg-surface p-5 will-change-transform sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10">
+          <article data-card className="relative mx-auto grid max-w-[1180px] gap-6 rounded-[24px] border border-line bg-surface p-5 will-change-transform sm:p-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:grid-rows-[auto_1fr_auto] lg:gap-x-10">
             <header className="flex items-end gap-5 lg:col-start-1 lg:row-start-1">
               <h3 className="font-display text-[clamp(36px,5.4vw,80px)] leading-none font-bold tracking-[-0.03em]">{p.title}</h3>
               <Glyph glyph={p.glyph} animate className="ml-auto hidden size-16 shrink-0 text-muted sm:block lg:hidden" />
@@ -76,7 +95,7 @@ export function FeaturedCards({ projects }: { projects: Project[] }) {
                 </div>
               </div>
             )}
-            <div className="flex flex-col gap-6 lg:col-start-1 lg:row-start-2 lg:justify-end">
+            <div className="flex flex-col gap-6 lg:col-start-1 lg:row-span-2 lg:row-start-2 lg:justify-end">
               <div>
                 <p className="max-w-[60ch] text-muted">{p.summary}</p>
                 <p className="label mt-3 text-muted">{[p.role, p.year, p.stack.join(" · ")].filter(Boolean).join("  ·  ")}</p>
@@ -88,6 +107,8 @@ export function FeaturedCards({ projects }: { projects: Project[] }) {
                 <ExternalLinks project={p} />
               </div>
             </div>
+            {/* Desktop: under the cover. Mobile: after the actions, so they stay within the first screen. */}
+            <MetricBento metrics={p.metrics} />
           </article>
         </li>
       ))}
@@ -168,7 +189,18 @@ export function OtherWork({ projects }: { projects: Project[] }) {
         {projects.map((p) => {
           const row = (
             <>
-              <span className="font-display text-[clamp(32px,4.4vw,64px)] leading-tight font-bold tracking-[-0.02em]">{p.title}</span>
+              <span className="flex flex-col gap-2">
+                <span className="font-display text-[clamp(32px,4.4vw,64px)] leading-tight font-bold tracking-[-0.02em]">{p.title}</span>
+                {p.metrics.length > 0 && (
+                  <span className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
+                    {p.metrics.map((m, i) => (
+                      <span key={i}>
+                        <b className="font-semibold text-fg">{m.value}</b> {m.label}
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </span>
               <span className="hidden max-w-[36ch] text-base text-muted lg:block">{p.summary}</span>
               <span className="label ml-auto flex items-center gap-4 text-muted">
                 {p.year}
