@@ -9,7 +9,7 @@
     "validate": "sanity schema validate"
   },
   "dependencies": {
-    "@sanity/vision": "6.24.0",
+    "@sanity/vision": "6.25.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "sanity": "6.24.0",
