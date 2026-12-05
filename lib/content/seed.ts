@@ -45,12 +45,12 @@ function gallery(slug: MediaKey, title: string): RawImage[] {
 export const seed: RawContent = {
   settings: {
     heroStatement: {
-      en: "Software engineer turning curiosity into *crafted* products",
-      id: "Software engineer yang meramu rasa ingin tahu menjadi produk yang *matang*",
+      en: "AI & software engineer who takes models from notebook to *production*",
+      id: "AI & software engineer yang membawa model dari notebook sampai *produksi*",
     },
     manifesto: {
-      en: "I learn by building. Every project adds one more layer of depth, from *interface* to model to server.",
-      id: "Saya belajar dengan membangun. Setiap proyek menambah satu lapis kedalaman, dari *antarmuka* ke model hingga server.",
+      en: "I start with the person who has the problem, someone worried about a cough or a recruiter buried in CVs, and keep building until they can *use* the AI behind it.",
+      id: "Saya mulai dari orang yang punya masalah, seperti seseorang yang cemas soal batuknya atau recruiter yang tenggelam dalam tumpukan CV, lalu terus membangun sampai mereka bisa *memakai* AI di baliknya.",
     },
     email: "jati.satria000@gmail.com",
     linkedin: "https://www.linkedin.com/in/dimasjatisatria",
@@ -195,42 +195,66 @@ export const seed: RawContent = {
       featured: true,
       order: 3,
       summary: {
-        en: "Recruitment screening that reads CVs with Gemini and scores candidates by skill relevance.",
-        id: "Screening rekrutmen yang membaca CV dengan Gemini dan memberi skor kandidat berdasarkan relevansi skill.",
+        en: "CV screening where several Gemini agents score each candidate, quote the CV as evidence and check each other before a recruiter sees the number.",
+        id: "Screening CV oleh beberapa agen Gemini yang memberi skor, menyertakan kutipan CV sebagai bukti, dan saling memeriksa sebelum angkanya sampai ke recruiter.",
       },
       role: "Backend & AI logic",
       year: "2026",
       duration: "1 Month",
       team: "Gayuh Mukti Aji (Frontend)",
-      stack: ["Node.js", "Gemini API", "PostgreSQL", "Prisma", "Next.js"],
+      stack: ["TypeScript", "Fastify", "Gemini API", "PostgreSQL", "Prisma", "BullMQ", "Next.js"],
+      // Lab baseline (one LLM call), not the app's multi-agent pipeline: cv-screen-agents results/2026-12-05/scorecard.md.
+      metrics: [
+        metric(["0.67", "rank correlation with my own labels (one-call baseline)"], ["0,67", "korelasi peringkat dengan label saya (baseline satu panggilan)"]),
+        metric(["83%", "pass/fail accuracy of that baseline, 100 CV and job pairs"], ["83%", "akurasi lolos/tidak baseline itu, 100 pasangan CV dan lowongan"]),
+        metric(["0.73", "F1 of the same baseline"], ["0,73", "F1 dari baseline yang sama"]),
+      ],
       glyph: "cv",
       cover: cover("ai-cv-screen", "AI CV Screen"),
       galleryTile: true,
-      liveUrl: "https://ai-recruitment-screening-gdg-web.vercel.app/",
-      repoUrl: "https://github.com/DimasJatiS/ai-recruitment-screening-gdg",
+      liveUrl: "https://ai-cv-screen-web.vercel.app/",
+      repoUrl: "https://github.com/GayuhmA/ai-recruitment-screening-gdg",
       problem: rich(
         ["HR teams read dozens to hundreds of CVs for a single opening. Manual screening is slow, and a relevant candidate can be missed just because their CV uses different words."],
         ["Tim HR harus membaca puluhan sampai ratusan CV untuk satu lowongan. Penyaringan manual lambat, dan kandidat yang relevan bisa terlewat hanya karena CV-nya memakai istilah berbeda."],
       ),
       process: rich(
         [
-          "An uploaded CV is parsed by the Gemini API into structured data. The system then scores the candidate on three things: work experience related to the opening, keyword match, and supporting experience and certificates. The score helps HR decide who to call first.",
-          "I wrote all of the backend logic, from parsing to scoring, as separate modules so the scoring criteria are easy to change.",
+          "A planner reads the job post once and turns it into scoring criteria. Each criterion gets its own Gemini scorer, running in parallel, which gives a score from 1 to 5 and quotes the CV. Plain code then checks that every quote really appears in the CV and sends the criterion back if it does not.",
+          "Next, three reviewers (hiring manager, tech lead and fair-hiring reviewer) flag what looks wrong, and a judge decides which of those points the CV supports. Code computes the final score from the weights the recruiter set for that job: skills, experience, CV quality and market fit.",
+          "I built the backend and the AI logic. The recruiter can watch each agent work while a CV is processed, and can ask Gemini for skill and description suggestions while writing a job post.",
         ],
         [
-          "CV yang diunggah diurai oleh Gemini API menjadi data terstruktur. Sistem lalu menilai kandidat dari tiga sisi: pengalaman kerja yang berkaitan dengan lowongan, kecocokan kata kunci, serta pengalaman dan sertifikat pendukung. Skornya membantu HR menentukan siapa yang dipanggil lebih dulu.",
-          "Saya mengerjakan seluruh logika di backend, dari parsing sampai penilaian, sebagai modul terpisah agar kriteria penilaian mudah diubah.",
+          "Planner membaca lowongan sekali lalu memecahnya menjadi kriteria penilaian. Tiap kriteria punya scorer Gemini sendiri yang berjalan paralel, memberi skor 1 sampai 5, dan mengutip CV. Setelah itu kode biasa memeriksa apakah kutipannya memang ada di CV. Kalau tidak ada, kriteria itu dinilai ulang.",
+          "Tiga reviewer (hiring manager, tech lead, dan fair-hiring) lalu menandai bagian yang janggal, dan judge memutuskan kritik mana yang didukung isi CV. Skor akhir dihitung oleh kode dengan bobot yang diatur recruiter untuk lowongan itu: skill, pengalaman, kualitas CV, dan kecocokan pasar.",
+          "Bagian saya backend dan logika AI. Recruiter bisa melihat tiap agen bekerja selagi CV diproses, dan bisa meminta saran skill serta deskripsi dari Gemini saat menulis lowongan.",
         ],
       ),
       decisions: [
         decision(
-          ["Gemini for parsing, clear rules for scoring", "The language model reads CVs in any format, while the score comes from explicit criteria, so HR can see the reason behind every number."],
-          ["Gemini untuk parsing, aturan jelas untuk penilaian", "Model bahasa dipakai untuk membaca CV yang formatnya beragam, sedangkan skor dihitung dari kriteria yang jelas sehingga HR bisa melihat alasan di balik setiap angka."],
+          ["Code checks the evidence and does the math", "The model proposes a score and a quote. Whether the quote exists and how the scores add up is decided by code, so a made-up quote is caught and changing the weights needs no new AI call."],
+          ["Bukti diperiksa dan dihitung oleh kode", "Model hanya mengusulkan skor dan kutipan. Ada tidaknya kutipan itu dan cara menjumlahkan skornya diputuskan kode, jadi kutipan karangan ketahuan dan mengubah bobot tidak perlu memanggil AI lagi."],
+        ),
+        decision(
+          ["Every agent says why it stopped", "Each one ends with a recorded reason such as completed, invalid evidence, timeout or budget exceeded. One CV is capped at 80 thousand tokens, 150 seconds and 8 rounds, so a retry loop cannot run forever."],
+          ["Setiap agen mencatat alasan berhenti", "Alasannya disimpan, misalnya selesai, bukti tidak valid, timeout, atau anggaran habis. Satu CV dibatasi 80 ribu token, 150 detik, dan 8 putaran, jadi revisi tidak bisa berputar terus."],
+        ),
+        decision(
+          ["The CV is untrusted input", "Instructions written inside a CV are ignored, and personal data is masked before the agents score it."],
+          ["CV diperlakukan sebagai input tak tepercaya", "Instruksi yang ditulis di dalam CV diabaikan, dan data pribadi disamarkan sebelum dinilai agen."],
         ),
       ],
       results: rich(
-        ["Live on Vercel: upload a CV and the score with its reasons appears right away.", "Tested by friends."],
-        ["Live di Vercel: unggah CV, lalu skor dan alasannya langsung tampil.", "Diuji oleh teman."],
+        [
+          "The December 2026 update replaced a single LLM score with this pipeline. The cost is about 13 Gemini calls per CV instead of 3.",
+          "To measure LLM scoring I built a separate evaluation lab. I labelled 50 public CVs for two junior roles (AI engineer and frontend) and compared a one-call Gemini baseline with my labels. Over both roles it reached a rank correlation of 0.67 (95% CI 0.52 to 0.77), 83% pass/fail accuracy and F1 0.73. It did better on the AI role (F1 0.86) than on frontend (F1 0.68).",
+          "These numbers describe the baseline, with one person labelling. I have not measured the accuracy of the multi-agent pipeline yet.",
+        ],
+        [
+          "Pembaruan Desember 2026 mengganti skor satu panggilan LLM dengan pipeline ini. Biayanya sekitar 13 panggilan Gemini per CV, dari sebelumnya 3.",
+          "Untuk mengukur penilaian LLM, saya membuat lab evaluasi terpisah. Saya melabeli 50 CV publik untuk dua posisi junior (AI engineer dan frontend), lalu membandingkan baseline Gemini satu panggilan dengan label saya. Gabungan keduanya: korelasi peringkat 0,67 (CI 95% 0,52 sampai 0,77), akurasi lolos/tidak 83%, dan F1 0,73. Hasilnya lebih baik di posisi AI (F1 0,86) daripada frontend (F1 0,68).",
+          "Angka itu milik baseline, dengan satu orang pelabel. Akurasi pipeline multi-agent belum saya ukur.",
+        ],
       ),
     },
     {
@@ -659,7 +683,7 @@ export const seed: RawContent = {
   skills: [
     { title: { en: "Frontend & Creative", id: "Frontend & Kreatif" }, items: ["React", "Next.js", "TypeScript", "Tailwind CSS", "GSAP", "three.js / R3F"] },
     { title: { en: "Backend & Data", id: "Backend & Data" }, items: ["Node.js", "PHP / Laravel", "Python / FastAPI", "PostgreSQL", "MongoDB", "Prisma"] },
-    { title: { en: "Mobile & AI", id: "Mobile & AI" }, items: ["Flutter", "Kotlin", "Java", "Gemini API", "Audio classification (DNN)"] },
+    { title: { en: "Mobile & AI", id: "Mobile & AI" }, items: ["Flutter", "Kotlin", "Java", "Gemini API", "Multi-agent LLM pipelines", "Audio classification (DNN)"] },
     { title: { en: "Design & Collaboration", id: "Desain & Kolaborasi" }, items: ["Figma", "Illustrator", "Git", "Event management"] },
   ],
 };
