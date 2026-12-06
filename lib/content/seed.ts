@@ -52,7 +52,7 @@ export const seed: RawContent = {
       en: "I start with the person who has the problem, someone worried about a cough or a recruiter buried in CVs, and keep building until they can *use* the AI behind it.",
       id: "Saya mulai dari orang yang punya masalah, seperti seseorang yang cemas soal batuknya atau recruiter yang tenggelam dalam tumpukan CV, lalu terus membangun sampai mereka bisa *memakai* AI di baliknya.",
     },
-    email: "jati.satria000@gmail.com",
+    email: "dimasjatisatria@gmail.com",
     linkedin: "https://www.linkedin.com/in/dimasjatisatria",
     github: "https://github.com/DimasJatiS",
   },
