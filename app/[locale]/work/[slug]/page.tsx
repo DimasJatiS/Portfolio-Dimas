@@ -99,6 +99,17 @@ export default async function CaseStudy({ params }: Params) {
               </div>
             )}
           </dl>
+          {/* Headline numbers live here; on the home page only the featured cards show them. */}
+          {p.metrics.length > 0 && (
+            <dl className="grid grid-cols-2 gap-2 pb-12 lg:grid-flow-col lg:grid-cols-none lg:auto-cols-fr">
+              {p.metrics.map((m, i) => (
+                <div key={i} className="flex flex-col-reverse justify-end gap-1 rounded-[16px] border border-line bg-[color-mix(in_srgb,var(--fg)_4%,var(--surface))] p-4">
+                  <dt className="text-sm leading-snug text-muted">{m.label}</dt>
+                  <dd className={`font-display leading-none font-bold tracking-[-0.03em] ${i === 0 ? "text-[clamp(40px,4vw,60px)] text-accent" : "text-[clamp(28px,2.6vw,38px)]"}`}>{m.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {p.problem && block(t("problem"), <RichText value={p.problem} />)}
           {p.process && block(t("process"), <RichText value={p.process} />)}
           {p.gallery.length > 0 &&
