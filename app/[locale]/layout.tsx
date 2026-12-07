@@ -1,4 +1,5 @@
 import { Analytics } from "@vercel/analytics/next";
+import { cvLangs } from "@/lib/cv";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
@@ -52,7 +53,7 @@ export default async function LocaleLayout({ children }: { children: React.React
       <body>
         <NextIntlClientProvider>
           <SkipLink />
-          <Header cvUrl={settings.cvUrl} />
+          <Header cv={cvLangs(settings, locale)} />
           <main id="main" tabIndex={-1} className="outline-none">
             {children}
           </main>

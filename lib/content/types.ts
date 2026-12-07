@@ -25,6 +25,7 @@ export type RawSettings = {
   github?: string;
   repoUrl?: string;
   cvUrl?: string;
+  cvIdUrl?: string;
 };
 
 /** A headline number for the card bento: "0.79" + "ROC-AUC (audio only: 0.65)". */
@@ -68,6 +69,8 @@ export type RawActivity = {
   cover?: RawImage;
   gallery?: RawImage[];
   url?: string;
+  /** Button text for `url`, e.g. "Strava" or "Certificate"; falls back to "Link". */
+  urlLabel?: I18n;
   featured?: boolean;
   order?: number;
   glyph?: GlyphId;
@@ -95,6 +98,7 @@ export type Settings = {
   github?: string;
   repoUrl?: string;
   cvUrl?: string;
+  cvIdUrl?: string;
 };
 
 export type Metric = { value: string; label: string };
@@ -136,6 +140,7 @@ export type Activity = {
   cover?: Img;
   gallery: Img[];
   url?: string;
+  urlLabel?: string;
   featured: boolean;
   hasDetail: boolean;
   glyph: GlyphId;

@@ -61,7 +61,7 @@ export default async function ActivityPage({ params }: Params) {
           {a.summary && <p className="mt-8 max-w-[48ch] text-[clamp(18px,1.6vw,22px)] text-muted">{a.summary}</p>}
           {a.url && (
             <a href={a.url} target="_blank" rel="noreferrer" className="label link-underline mt-6 inline-block">
-              {t("link")} ↗
+              {a.urlLabel ?? t("link")} ↗
             </a>
           )}
         </div>

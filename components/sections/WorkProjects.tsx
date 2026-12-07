@@ -189,18 +189,7 @@ export function OtherWork({ projects }: { projects: Project[] }) {
         {projects.map((p) => {
           const row = (
             <>
-              <span className="flex flex-col gap-2">
-                <span className="font-display text-[clamp(32px,4.4vw,64px)] leading-tight font-bold tracking-[-0.02em]">{p.title}</span>
-                {p.metrics.length > 0 && (
-                  <span className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
-                    {p.metrics.map((m, i) => (
-                      <span key={i}>
-                        <b className="font-semibold text-fg">{m.value}</b> {m.label}
-                      </span>
-                    ))}
-                  </span>
-                )}
-              </span>
+              <span className="font-display text-[clamp(32px,4.4vw,64px)] leading-tight font-bold tracking-[-0.02em]">{p.title}</span>
               <span className="hidden max-w-[36ch] text-base text-muted lg:block">{p.summary}</span>
               <span className="label ml-auto flex items-center gap-4 text-muted">
                 {p.year}

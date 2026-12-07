@@ -75,6 +75,7 @@ export function resolveContent(raw: RawContent, locale: Locale): Content {
     github: s.github || undefined,
     repoUrl: s.repoUrl || undefined,
     cvUrl: s.cvUrl || undefined,
+    cvIdUrl: s.cvIdUrl || undefined,
   };
   const byOrder = <T extends { order?: number }>(a: T, b: T) => (a.order ?? 99) - (b.order ?? 99);
   // Newest first everywhere (index pages, Home, the related sequence); `order` only breaks ties.
@@ -96,6 +97,7 @@ export function resolveContent(raw: RawContent, locale: Locale): Content {
       cover,
       gallery,
       url: a.url,
+      urlLabel: pick(a.urlLabel, locale),
       featured: a.featured !== false,
       hasDetail: Boolean(body || cover || gallery.length),
       glyph: isGlyph(a.glyph) ? a.glyph : TYPE_GLYPH[a.type ?? "event"],

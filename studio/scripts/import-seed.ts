@@ -38,6 +38,7 @@ const docs: Record<string, unknown>[] = [
     github: s.github,
     // The CV is uploaded separately (scripts/upload-cv.ts); keep it when settings are replaced.
     cv: await client.fetch(`*[_id == "siteSettings"][0].cv`),
+    cvId: await client.fetch(`*[_id == "siteSettings"][0].cvId`),
   },
 ];
 for (const p of seed.projects)
@@ -81,6 +82,7 @@ for (const a of seed.activities)
     cover: await image(a.cover),
     gallery: await gallery(a.gallery),
     url: a.url,
+    urlLabel: loc("localeString", a.urlLabel),
     featured: a.featured,
     order: a.order,
     glyph: a.glyph,

@@ -19,6 +19,7 @@ type Props = { label: string; items: Activity[] };
  */
 export function Experience({ label, items }: Props) {
   const t = useTranslations("activity");
+  const a11y = useTranslations("a11y");
   const uid = useId();
   const ref = useRef<HTMLOListElement>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
@@ -52,7 +53,8 @@ export function Experience({ label, items }: Props) {
     () => {
       ref.current!.querySelectorAll<HTMLElement>("[data-row]").forEach((row) => {
         const slug = row.dataset.row!;
-        ScrollTrigger.create({ trigger: row, start: "top 60%", end: Number.MAX_SAFE_INTEGER, onToggle: (self) => set(slug, self.isActive) });
+        // Opening rows makes the page taller and re-measures the triggers; a row holding keyboard focus must not close under it.
+        ScrollTrigger.create({ trigger: row, start: "top 60%", end: Number.MAX_SAFE_INTEGER, onToggle: (self) => set(slug, self.isActive || row.contains(document.activeElement)) });
       });
     },
     { scope: ref },
@@ -178,10 +180,19 @@ export function Experience({ label, items }: Props) {
                           ))}
                         </ul>
                       )}
-                      {a.hasDetail && (
-                        <Link href={`/activities/${a.slug}`} className="pill pill-ghost mt-5 min-h-11 font-semibold">
-                          {t("more")} →
-                        </Link>
+                      {(a.hasDetail || a.url) && (
+                        <div className="mt-5 flex flex-wrap gap-3">
+                          {a.hasDetail && (
+                            <Link href={`/activities/${a.slug}`} className="pill pill-ghost min-h-11 font-semibold">
+                              {t("more")} →
+                            </Link>
+                          )}
+                          {a.url && (
+                            <a href={a.url} target="_blank" rel="noreferrer" className="pill pill-ghost min-h-11 font-semibold">
+                              {a.urlLabel ?? t("link")} ↗<span className="sr-only"> ({a11y("external")})</span>
+                            </a>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>

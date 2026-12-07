@@ -1,8 +1,9 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
+import { type CvLang, cvHref, cvLabel } from "@/lib/cv";
 import { gsap, getTier, ScrollTrigger, useGSAP } from "@/lib/motion/gsap";
 import { LocaleToggle, ThemeToggle } from "./Toggles";
 
@@ -47,6 +48,57 @@ function SectionLink({ id, className, onClick, children }: { id: string; classNa
   );
 }
 
+/** Header CV button: one language is a plain link; two open a small list to pick from (disclosure, not an ARIA menu). */
+function CvButton({ langs }: { langs: CvLang[] }) {
+  const t = useTranslations("nav");
+  const locale = useLocale();
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      ref.current?.querySelector("button")?.focus();
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  if (langs.length === 1)
+    return (
+      <a href={cvHref(langs[0]!)} className="pill pill-accent" data-track="cv">
+        {cvLabel(t("cv"), langs[0]!, locale)}
+      </a>
+    );
+  return (
+    <div ref={ref} className="relative" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
+      <button type="button" className="pill pill-accent" aria-expanded={open} aria-controls="cv-langs" onClick={() => setOpen((o) => !o)}>
+        {t("cv")} <span aria-hidden>{open ? "▴" : "▾"}</span>
+      </button>
+      {open && (
+        <ul id="cv-langs" className="absolute top-full right-0 mt-2 w-max rounded-2xl border border-line bg-surface p-2 shadow-lg">
+          {langs.map((l) => (
+            <li key={l}>
+              <a href={cvHref(l)} data-track="cv" onClick={() => setOpen(false)} className="block rounded-xl px-4 py-3 hover:bg-[color-mix(in_srgb,var(--fg)_6%,transparent)] hover:text-accent">
+                {t(l === "id" ? "cvId" : "cvEn")}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function Monogram({ className = "" }: { className?: string }) {
   return <span className={`font-serif text-xl font-bold tracking-[-0.01em] ${className}`}>Satria&apos;s</span>;
 }
@@ -55,8 +107,9 @@ export function Monogram({ className = "" }: { className?: string }) {
  * M-21: after 80px the header condenses into a floating pill. Everything is CSS (clip-path +
  * translate driven by one attribute), so nothing animates layout and no scroll listener is added.
  */
-export function Header({ cvUrl }: { cvUrl?: string }) {
+export function Header({ cv }: { cv: CvLang[] }) {
   const t = useTranslations("nav");
+  const locale = useLocale();
   const ref = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -106,11 +159,7 @@ export function Header({ cvUrl }: { cvUrl?: string }) {
               <LocaleToggle />
               <ThemeToggle />
             </div>
-            {cvUrl && (
-              <a href="/cv.pdf" className="pill pill-accent" data-track="cv">
-                {t("cv")}
-              </a>
-            )}
+            {cv.length > 0 && <CvButton langs={cv} />}
             <button type="button" onClick={openMenu} aria-haspopup="dialog" aria-expanded={open} className="pill pill-ghost lg:hidden">
               {t("menu")}
             </button>
@@ -146,11 +195,12 @@ export function Header({ cvUrl }: { cvUrl?: string }) {
           <div data-menu-item className="mt-auto flex flex-wrap items-center gap-3">
             <LocaleToggle />
             <ThemeToggle />
-            {cvUrl && (
-              <a href="/cv.pdf" className="pill pill-accent" data-track="cv">
-                {t("cv")}
+            {/* Inside the full-screen menu every language is its own pill: no pop-up within a dialog. */}
+            {cv.map((l) => (
+              <a key={l} href={cvHref(l)} className="pill pill-accent" data-track="cv">
+                {cvLabel(t("cv"), l, locale)}
               </a>
-            )}
+            ))}
           </div>
         </div>
       </dialog>

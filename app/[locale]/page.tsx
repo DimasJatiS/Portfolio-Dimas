@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cvLangs } from "@/lib/cv";
 import { getLocale, getTranslations } from "next-intl/server";
 import { About } from "@/components/sections/About";
 import { Contact } from "@/components/sections/Contact";
@@ -45,7 +46,7 @@ export default async function Home() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(personJsonLd(settings, meta("description"))) }} />
-      <Hero label={settings.heroLabel} statement={settings.heroStatement} cvUrl={settings.cvUrl} />
+      <Hero label={settings.heroLabel} statement={settings.heroStatement} cv={cvLangs(settings, locale)} />
       <About label={t("about")} manifesto={settings.manifesto} portrait={settings.portrait} />
       <Section id="work" tone="base" panel label={t("work")}>
         <WorkGallery tiles={tiles} />

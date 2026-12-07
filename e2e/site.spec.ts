@@ -1,12 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 // Headless Chromium stalls on the WebGL hero, so automated runs use the `still` tier;
 // motion itself is measured in real Chrome (docs/motion.md).
 test("home renders server-side text in English and Indonesian", async ({ page }) => {
   await page.goto("/?motion=still");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Dimas");
+  // The visible name is split into aria-hidden letters; the accessible name is the plain text.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName(/dimas jati satria/i);
   await expect(page.getByText("LONG LIVE LEARNER")).toHaveCount(0);
   for (const id of ["about", "work", "skills", "contact"]) await expect(page.locator(`#${id}`)).toBeAttached();
 
@@ -111,35 +112,33 @@ test("related work shows animated glyphs, not photos", async ({ page }) => {
   await expect(page.locator("[data-zoom] img")).toHaveCount(0);
 });
 
-test("timeline accordion is keyboard operable", async ({ page }) => {
+// The timeline opens rows as they scroll past 60% of the viewport and keeps them open (no buttons).
+const rows = (page: Page) => page.locator("#experience [data-row]");
+const panel = (row: Locator) => row.locator('[role="region"]');
+const centre = (row: Locator) => row.evaluate((el) => el.scrollIntoView({ block: "center" }));
+
+test("timeline rows open as they scroll in, and keyboard focus opens a row", async ({ page }) => {
   await page.goto("/?motion=still");
-  const rows = page.locator("#experience button[aria-expanded]");
-  await expect(rows).toHaveCount(6);
-  await expect(rows.first()).toHaveAttribute("aria-expanded", "true");
-  await rows.nth(1).focus();
-  await page.keyboard.press("Enter");
-  await expect(rows.nth(1)).toHaveAttribute("aria-expanded", "true");
-  await expect(rows.first()).toHaveAttribute("aria-expanded", "false");
-  // A closed panel is inert, so its links are out of the tab order.
-  await expect(page.locator(`#${await rows.first().getAttribute("aria-controls")}`)).toHaveAttribute("inert", "");
-  await page.keyboard.press("Space");
-  await expect(rows.nth(1)).toHaveAttribute("aria-expanded", "false");
+  await expect(rows(page)).toHaveCount(6);
+  const first = rows(page).first();
+  await centre(first);
+  await expect(panel(first)).toHaveAttribute("data-open");
+  // Tabbing to a link in a closed row opens it, so keyboard users never land in hidden content.
+  const linked = page.locator("#experience [data-row]:has(a)").last();
+  await linked.locator("a").first().focus();
+  await expect(panel(linked)).toHaveAttribute("data-open");
 });
 
-test("timeline still tier draws a straight line and opens instantly", async ({ page }) => {
+test("timeline still tier draws the whole line at once", async ({ page }) => {
   await page.goto("/?motion=still");
-  await expect(page.locator("#experience [stroke-dasharray]")).toHaveCount(0);
-  const row = page.locator("#experience button[aria-expanded]").nth(2);
-  await row.click();
-  await expect(row).toHaveAttribute("aria-expanded", "true");
-  const panel = page.locator(`#${await row.getAttribute("aria-controls")}`);
-  await expect(panel.getByRole("link")).toBeVisible();
+  await expect.poll(() => page.locator("[data-path-col]").evaluate((el) => (el as HTMLElement).style.getPropertyValue("--p"))).toBe("1");
 });
 
-test("timeline accordion keeps later sections reachable", async ({ page }) => {
+test("timeline keeps every row open at the very bottom and later sections reachable", async ({ page }) => {
   await page.goto("/?motion=still");
-  await page.locator("#experience button[aria-expanded]").nth(3).click();
-  await page.waitForTimeout(700);
+  await expect(rows(page)).toHaveCount(6);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator('#experience [role="region"][data-open]')).toHaveCount(6);
   await page.locator("#contact").scrollIntoViewIfNeeded();
   await expect(page.locator("#contact")).toBeInViewport();
 });
@@ -150,24 +149,13 @@ test("the cursor disc stays off an open timeline panel", async ({ page, isMobile
   const disc = page.locator("[data-disc]");
   // Wait for hydration: the disc starts at scale(0) once its handlers are attached.
   await expect.poll(() => disc.evaluate((el) => el.style.transform)).toContain("scale(0");
-  const panel = page.locator(`#${await page.locator("#experience button[aria-expanded]").first().getAttribute("aria-controls")}`);
-  await panel.getByRole("link").hover();
+  const row = page.locator("#experience [data-row]:has(a)").first();
+  await centre(row);
+  await expect(panel(row)).toHaveAttribute("data-open");
+  await panel(row).locator("a").first().hover();
   await page.waitForTimeout(400);
   const scale = await disc.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
   expect(scale).toBe(0);
-});
-
-test("a row closing above keeps the tapped row in place (no scroll anchoring, as in Safari)", async ({ page }) => {
-  await page.goto("/?motion=still");
-  await page.addStyleTag({ content: "html, body { overflow-anchor: none !important; }" });
-  const row = page.locator("#experience button[aria-expanded]").nth(4);
-  await row.evaluate((el) => el.scrollIntoView({ block: "center" }));
-  await page.waitForTimeout(300);
-  const before = (await row.boundingBox())!.y;
-  await row.click();
-  await page.waitForTimeout(800);
-  const after = (await row.boundingBox())!.y;
-  expect(Math.abs(after - before)).toBeLessThan(4);
 });
 
 test("hover preview keeps the cover's own ratio and goes away when the page scrolls", async ({ page, isMobile }) => {
@@ -207,5 +195,8 @@ test("featured covers and timeline photos are never cropped", async ({ page }) =
     }
   };
   await check("#work article[data-card] img[data-cover]");
+  // Timeline photos load once their row has opened: scroll to the bottom so every row has.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator("#experience img[data-photo]").first()).toBeAttached();
   await check("#experience img[data-photo]");
 });
