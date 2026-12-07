@@ -4,135 +4,193 @@ import { useRef } from "react";
 import { gsap, getTier, useGSAP } from "@/lib/motion/gsap";
 import { kineticPull } from "@/lib/motion/parallax";
 
-type Particle = { hx: number; hy: number; x: number; y: number; vx: number; vy: number; k: number; f: number; s: number };
+/** One dust grain. `cx/cy` is its 2px cell in the text, `hx/hy` its home inside that cell; all relative to the text box. */
+type Grain = { cx: number; cy: number; hx: number; hy: number; x: number; y: number; vx: number; vy: number; k: number; s: number; t: number; free: boolean };
 
-const FORCE = 7;
-const FRICTION = 0.88;
+const STEP = 2;
+const FLIGHT = 10; // frames (at 60 fps) a grain flies freely before its spring pulls it home
+const RAMP = 10; // frames for that spring to reach full strength; with these, the furthest grain lands in ~1 s
 
 /**
- * Text that turns into white particles on hover: the letters are resampled into dots that keep the
- * name's shape, scatter away from the pointer and spring back home. Each letter is a `[data-char]`
- * span, so an entrance animation can target them too. Screen readers get the plain text; still tier and touch get no effect.
+ * Text that crumbles into dust under the pointer: only the grains the pointer touches burst away (across the whole
+ * window) and fly back; everything else stays solid text. While active, a full-window canvas draws an exact copy of
+ * the text with the loose grains cut out, so the swap is invisible. Each letter is a `[data-char]` span, so an
+ * entrance animation can target them too. Screen readers get the plain text; still tier and touch get no effect.
  */
 export function KineticText({ children, className = "" }: { children: string; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useGSAP(
     () => {
       if (getTier() === "still" || !matchMedia("(hover: hover)").matches) return;
       const root = ref.current!;
-      const canvas = canvasRef.current!;
       const letters = root.querySelector<HTMLElement>("[data-letters]")!;
       const chars = gsap.utils.toArray<HTMLElement>("[data-char]", root);
+      // Fixed to the viewport and outside the hero, whose transformed ancestors would otherwise clip and shift it.
+      const canvas = document.createElement("canvas");
+      canvas.setAttribute("aria-hidden", "");
+      Object.assign(canvas.style, { position: "fixed", inset: "0", pointerEvents: "none", zIndex: "40", display: "none" });
+      document.body.append(canvas);
       const ctx = canvas.getContext("2d")!;
-      let ps: Particle[] = [];
-      let w = 0, h = 0, pad = 0, radius = 0, dpr = 1, color = "#fff";
+
+      let grains: Grain[] = [];
+      let text: HTMLCanvasElement | null = null;
+      let pad = 0, radius = 0, dpr = 1, tw = 0, th = 0, color = "#fff";
       let frame = 0;
       let inside = false;
       let mx = 0, my = 0, pvx = 0, pvy = 0;
+      let last = 0;
 
-      // Redraw each letter at its laid-out position on an offscreen canvas, then keep one dot per `step` px of ink.
+      // Redraw the letters at their laid-out positions into a bitmap, then keep one grain per 2px cell of ink.
       const build = () => {
         const box = root.getBoundingClientRect();
         const size = parseFloat(getComputedStyle(root).fontSize);
-        radius = size * 1.1;
-        pad = radius * 1.5;
-        const step = 2; // dust: one ~1px grain per 2px of ink, jittered so it never reads as a grid
-        w = Math.ceil(box.width + 2 * pad);
-        h = Math.ceil(box.height + 2 * pad);
+        radius = size * 0.55;
+        pad = Math.ceil(size * 0.3); // glyphs can overhang their boxes
         dpr = Math.min(devicePixelRatio, 2);
-        Object.assign(canvas.style, { left: `${-pad}px`, top: `${-pad}px`, width: `${w}px`, height: `${h}px` });
-        canvas.width = w * dpr;
-        canvas.height = h * dpr;
-        // White as asked; the day theme has a white surface, so there the dots take the text colour instead.
-        color = document.documentElement.dataset.theme === "day" ? getComputedStyle(root).color : "#fff";
+        tw = Math.ceil(box.width + 2 * pad);
+        th = Math.ceil(box.height + 2 * pad);
+        canvas.width = innerWidth * dpr;
+        canvas.height = innerHeight * dpr;
+        Object.assign(canvas.style, { width: `${innerWidth}px`, height: `${innerHeight}px` });
+        // White as asked; the day theme has a white surface, so there the dust takes the text colour instead.
+        const ink = getComputedStyle(root).color;
+        color = document.documentElement.dataset.theme === "day" ? ink : "#fff";
 
-        const off = document.createElement("canvas");
-        off.width = w;
-        off.height = h;
-        const o = off.getContext("2d", { willReadFrequently: true })!;
+        text = document.createElement("canvas");
+        text.width = tw * dpr;
+        text.height = th * dpr;
+        const o = text.getContext("2d", { willReadFrequently: true })!;
+        o.scale(dpr, dpr);
+        o.fillStyle = ink;
         for (const c of chars) {
           const r = c.getBoundingClientRect();
           const cs = getComputedStyle(c);
           o.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
           const m = o.measureText(c.textContent!);
           const asc = m.fontBoundingBoxAscent;
-          const baseline = r.top - box.top + pad + (r.height - asc - m.fontBoundingBoxDescent) / 2 + asc;
-          o.fillText(c.textContent!, r.left - box.left + pad, baseline);
+          o.fillText(c.textContent!, r.left - box.left + pad, r.top - box.top + pad + (r.height - asc - m.fontBoundingBoxDescent) / 2 + asc);
         }
-        const data = o.getImageData(0, 0, w, h).data;
-        ps = [];
-        for (let y = 0; y < h; y += step)
-          for (let x = 0; x < w; x += step)
-            if (data[(y * w + x) * 4 + 3]! > 128) {
-              const hx = x + Math.random() * step;
-              const hy = y + Math.random() * step;
-              // Each grain gets its own spring, push and size, so the cloud spreads unevenly like real dust.
-              ps.push({ hx, hy, x: hx, y: hy, vx: 0, vy: 0, k: 0.015 + Math.random() * 0.04, f: 0.4 + Math.random() * 1.2, s: 0.6 + Math.random() * 0.8 });
-            }
+        const data = o.getImageData(0, 0, text.width, text.height).data;
+        // Any ink in the cell counts, not just its centre: Playfair's hairlines are under 2px and would stay behind as outlines.
+        const cell = Math.ceil(STEP * dpr);
+        const inked = (x: number, y: number) => {
+          for (let j = 0; j < cell; j++)
+            for (let i = 0; i < cell; i++) if (data[((Math.floor(y * dpr) + j) * text!.width + Math.floor(x * dpr) + i) * 4 + 3]! > 24) return true;
+          return false;
+        };
+        grains = [];
+        for (let y = 0; y < th; y += STEP)
+          for (let x = 0; x < tw; x += STEP) {
+            if (!inked(x, y)) continue;
+            const hx = x + Math.random() * STEP;
+            const hy = y + Math.random() * STEP;
+            grains.push({ cx: x, cy: y, hx, hy, x: hx, y: hy, vx: 0, vy: 0, k: 0.08 + Math.random() * 0.04, s: 0.6 + Math.random() * 0.8, t: 0, free: false });
+          }
+      };
+
+      const finish = () => {
+        frame = 0;
+        last = 0;
+        letters.style.opacity = "";
+        canvas.style.display = "none";
       };
 
       const tick = () => {
-        const r = canvas.getBoundingClientRect();
-        const lx = mx - r.left;
-        const ly = my - r.top;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, w, h);
-        ctx.fillStyle = color;
-        let moving = false;
-        for (const p of ps) {
+        const r = root.getBoundingClientRect();
+        // Scrolling moves the text away from a still pointer: that ends the hover too.
+        inside = mx > r.left - radius && mx < r.right + radius && my > r.top - radius && my < r.bottom + radius;
+        const ox = r.left - pad;
+        const oy = r.top - pad;
+        const lx = mx - ox;
+        const ly = my - oy;
+        // Physics counts 60 fps frames: a slow frame runs up to 3 steps, so a busy CPU doesn't slow the return down.
+        const now = performance.now();
+        const steps = last ? Math.min(3, Math.max(1, Math.round((now - last) / 16.7))) : 1;
+        last = now;
+        const loose: Grain[] = [];
+        for (const g of grains) {
           if (inside) {
-            const dx = p.x - lx;
-            const dy = p.y - ly;
+            const dx = g.x - lx;
+            const dy = g.y - ly;
             const d = Math.hypot(dx, dy) || 1;
             const f = kineticPull(d, radius);
-            // Pushed outward, plus a little of the pointer's own motion, so a fast swipe drags dust along with it.
-            if (f) {
-              p.vx += ((dx / d) * FORCE + pvx * 0.15) * f * p.f;
-              p.vy += ((dy / d) * FORCE + pvy * 0.15) * f * p.f;
+            if (f > 0) {
+              if (!g.free) {
+                // Burst: away from the pointer, fanned out, with a wide spread of speeds so dust reaches the window edges.
+                const a = Math.atan2(dy, dx) + (Math.random() - 0.5) * 1.6;
+                const v = (6 + Math.random() ** 2 * 80) * f;
+                g.vx += Math.cos(a) * v + pvx * 0.25;
+                g.vy += Math.sin(a) * v + pvy * 0.25;
+                g.free = true;
+              } else {
+                // Already loose and drifting home: keep it off the pointer instead of letting it settle under it.
+                g.vx += (dx / d) * f * 3;
+                g.vy += (dy / d) * f * 3;
+              }
+              g.t = 0;
             }
           }
-          p.vx = (p.vx + (p.hx - p.x) * p.k) * FRICTION;
-          p.vy = (p.vy + (p.hy - p.y) * p.k) * FRICTION;
-          p.x += p.vx;
-          p.y += p.vy;
-          if (!moving && (Math.abs(p.x - p.hx) > 0.3 || Math.abs(p.y - p.hy) > 0.3)) moving = true;
-          ctx.fillRect(p.x, p.y, p.s, p.s);
+          if (!g.free) continue;
+          // Free flight first, then a spring that ramps in: a wide scatter that still lands within about a second.
+          let ramp = 0;
+          for (let s = 0; s < steps; s++) {
+            g.t++;
+            ramp = Math.min(1, Math.max(0, (g.t - FLIGHT) / RAMP));
+            const k = g.k * ramp;
+            const friction = 0.95 - 0.17 * ramp;
+            g.vx = (g.vx + (g.hx - g.x) * k) * friction;
+            g.vy = (g.vy + (g.hy - g.y) * k) * friction;
+            g.x += g.vx;
+            g.y += g.vy;
+          }
+          // Landed: it is text again.
+          if (ramp === 1 && Math.abs(g.hx - g.x) < 0.75 && Math.abs(g.hy - g.y) < 0.75 && Math.abs(g.vx) + Math.abs(g.vy) < 0.5) {
+            g.free = false;
+            g.x = g.hx;
+            g.y = g.hy;
+            g.vx = g.vy = 0;
+          } else loose.push(g);
         }
         pvx *= 0.8;
         pvy *= 0.8;
-        if (inside || moving) frame = requestAnimationFrame(tick);
-        else {
-          frame = 0;
-          gsap.to(letters, { opacity: 1, duration: 0.35, overwrite: true });
-          gsap.to(canvas, { opacity: 0, duration: 0.35, overwrite: true });
+
+        if (!inside && loose.length === 0) return finish();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.drawImage(text!, ox, oy, tw, th);
+        if (loose.length) {
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.beginPath();
+          for (const g of loose) ctx.rect(ox + g.cx, oy + g.cy, STEP, STEP);
+          ctx.fill();
+          ctx.globalCompositeOperation = "source-over";
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          for (const g of loose) ctx.rect(ox + g.x, oy + g.y, g.s, g.s);
+          ctx.fill();
         }
+        // Swap only after the copy is on screen, so the text never blinks.
+        letters.style.opacity = "0";
+        frame = requestAnimationFrame(tick);
       };
 
-      // Leaving is judged against the text box grown by half the pad, so dots pushed past the edge don't end the effect.
       const onMove = (e: PointerEvent) => {
         pvx = e.clientX - mx;
         pvy = e.clientY - my;
         mx = e.clientX;
         my = e.clientY;
-        const b = root.getBoundingClientRect();
-        const m = pad / 2;
-        if (mx < b.left - m || mx > b.right + m || my < b.top - m || my > b.bottom + m) {
-          inside = false;
-          window.removeEventListener("pointermove", onMove);
-        }
+        if (!frame) window.removeEventListener("pointermove", onMove);
       };
       const onEnter = (e: PointerEvent) => {
         mx = e.clientX;
         my = e.clientY;
         pvx = pvy = 0;
-        if (!inside) window.addEventListener("pointermove", onMove, { passive: true });
-        inside = true;
-        if (frame) return; // still settling from the last hover: keep the dots where they are
+        window.addEventListener("pointermove", onMove, { passive: true });
+        if (frame) return; // still settling from the last hover: keep the loose grains flying
         build();
-        gsap.set(canvas, { opacity: 1, overwrite: true });
-        gsap.to(letters, { opacity: 0, duration: 0.25, overwrite: true });
+        canvas.style.display = "block";
         frame = requestAnimationFrame(tick);
       };
 
@@ -141,13 +199,15 @@ export function KineticText({ children, className = "" }: { children: string; cl
         cancelAnimationFrame(frame);
         root.removeEventListener("pointerenter", onEnter);
         window.removeEventListener("pointermove", onMove);
+        canvas.remove();
+        letters.style.opacity = "";
       };
     },
     { scope: ref },
   );
 
   return (
-    <span ref={ref} className={`relative inline-block ${className}`}>
+    <span ref={ref} className={className}>
       <span className="sr-only">{children}</span>
       <span aria-hidden data-letters>
         {children.split(" ").map((word, w) => (
@@ -163,7 +223,6 @@ export function KineticText({ children, className = "" }: { children: string; cl
           </span>
         ))}
       </span>
-      <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute opacity-0" />
     </span>
   );
 }
