@@ -1,10 +1,24 @@
 version: 2
 updates:
+  # One entry for the whole pnpm workspace: studio/ shares the root lockfile, so a separate
+  # "/studio" entry bumps studio/package.json without the lockfile and fails `--frozen-lockfile`.
   - package-ecosystem: npm
-    directories: ["/", "/studio"]
+    directory: "/"
     schedule:
       interval: weekly
+    # pnpm refuses brand-new releases (minimumReleaseAge); waiting a few days also skips yanked ones.
+    cooldown:
+      default-days: 3
+    groups:
+      # Patch PRs merge themselves once CI is green (dependabot-automerge.yml); minor and major wait for you.
+      patch:
+        update-types: [patch]
+      minor:
+        update-types: [minor]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
