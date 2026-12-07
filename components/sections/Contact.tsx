@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRef } from "react";
 import { SEA_TOP, SUN_W, Sunrise } from "@/components/artwork/Sunrise";
 import { SunReflection } from "@/components/artwork/SunReflection";
@@ -8,6 +8,7 @@ import { ContactForm } from "@/components/forms/ContactForm";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { Section } from "@/components/ui/Section";
 import type { Settings } from "@/lib/content/types";
+import { cvHref, cvLabel, cvLangs } from "@/lib/cv";
 import { gsap, getTier, SCRUB, useGSAP } from "@/lib/motion/gsap";
 
 type Props = {
@@ -21,6 +22,7 @@ type Props = {
 export function Contact({ label, panel, settings, form }: Props) {
   const t = useTranslations("contact");
   const a11y = useTranslations("a11y");
+  const locale = useLocale();
   const ref = useRef<HTMLDivElement>(null);
   const seaRef = useRef<HTMLDivElement>(null);
 
@@ -177,15 +179,16 @@ export function Contact({ label, panel, settings, form }: Props) {
                 <span className="sr-only"> ({a11y("external")})</span>
               </a>
             ))}
-            {settings.cvUrl && (
+            {cvLangs(settings, locale).map((l) => (
               <a
-                href="/cv.pdf"
+                key={l}
+                href={cvHref(l)}
                 className="link-underline w-fit text-xl"
                 data-track="cv"
               >
-                CV ↓
+                {cvLabel("CV", l, locale)} ↓
               </a>
-            )}
+            ))}
           </div>
         </div>
       </div>

@@ -25,6 +25,7 @@ export type RawSettings = {
   github?: string;
   repoUrl?: string;
   cvUrl?: string;
+  cvIdUrl?: string;
 };
 
 /** A headline number for the card bento: "0.79" + "ROC-AUC (audio only: 0.65)". */
@@ -97,6 +98,7 @@ export type Settings = {
   github?: string;
   repoUrl?: string;
   cvUrl?: string;
+  cvIdUrl?: string;
 };
 
 export type Metric = { value: string; label: string };

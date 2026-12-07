@@ -38,6 +38,7 @@ const docs: Record<string, unknown>[] = [
     github: s.github,
     // The CV is uploaded separately (scripts/upload-cv.ts); keep it when settings are replaced.
     cv: await client.fetch(`*[_id == "siteSettings"][0].cv`),
+    cvId: await client.fetch(`*[_id == "siteSettings"][0].cvId`),
   },
 ];
 for (const p of seed.projects)

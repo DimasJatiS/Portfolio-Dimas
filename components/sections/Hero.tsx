@@ -1,10 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { Accent } from "@/components/ui/Accent";
 import { KineticText } from "@/components/ui/kinetic-text";
+import { type CvLang, cvHref, cvLabel } from "@/lib/cv";
 import { heroState } from "@/lib/motion/heroState";
 import {
   gsap,
@@ -41,11 +42,14 @@ const LOOPING = new Set([0, 3, 5]);
 type Props = {
   label: string;
   statement: string;
-  cvUrl?: string;
+  /** CV languages, the page's first; [] hides the button. */
+  cv: CvLang[];
 };
 
-export function Hero({ label, statement, cvUrl }: Props) {
+export function Hero({ label, statement, cv }: Props) {
   const t = useTranslations("hero");
+  const nav = useTranslations("nav");
+  const locale = useLocale();
   const ref = useRef<HTMLElement>(null);
   const [shader, setShader] = useState<"off" | "on" | "failed">("off");
 
@@ -232,11 +236,17 @@ export function Hero({ label, statement, cvUrl }: Props) {
             <a href="#work" className="pill pill-accent">
               {t("viewWork")}
             </a>
-            {cvUrl && (
-              <a href="/cv.pdf" className="pill pill-ghost" data-track="cv">
-                {t("downloadCv")} <span aria-hidden>↓</span>
+            {cv[0] && (
+              <a href={cvHref(cv[0])} className="pill pill-ghost" data-track="cv">
+                {cvLabel(t("downloadCv"), cv[0], locale)} <span aria-hidden>↓</span>
               </a>
             )}
+            {/* The other language stays one quiet click away, so the main button never needs a pop-up. */}
+            {cv.slice(1).map((l) => (
+              <a key={l} href={cvHref(l)} className="label link-underline text-muted" data-track="cv" aria-label={`${t("downloadCv")}: ${nav(l === "id" ? "cvId" : "cvEn")}`}>
+                {l.toUpperCase()} ↓
+              </a>
+            ))}
           </div>
         </div>
 
