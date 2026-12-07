@@ -16,9 +16,11 @@ const RAMP = 10; // frames for that spring to reach full strength; with these, t
 // Frames (at 60 fps) a landed grain stays dust before it turns back into text. Each grain waits a random 0.5-1.5x of
 // this, so the name refills gradually from dust instead of snapping back. Raise it to linger longer.
 const SETTLE = 60;
-// Fastest launch speed (px per frame at 60 fps). Throw distance scales linearly with it: at 58 most grains fly
-// ~40-160 px and the furthest ~530 px. Lower it for a tighter scatter.
-const THROW = 58;
+// Furthest a grain flies from its home, in px. Grains spread evenly between ~25 px and this; the pointer's own speed
+// is included in the cap, so a fast swipe doesn't throw further.
+const THROW = 200;
+// Px travelled per unit of launch speed with FLIGHT/RAMP and the springs above (measured by simulation; re-measure if those change).
+const REACH_PER_SPEED = 8.6;
 
 /**
  * Text that crumbles into dust under the pointer: only the grains the pointer touches burst away (across the whole
@@ -129,9 +131,15 @@ export function KineticText({ children, className = "" }: { children: string; cl
               if (!g.free || g.wait >= 0) {
                 // Burst: away from the pointer, fanned out, with a wide spread of speeds so dust reaches the window edges.
                 const a = Math.atan2(dy, dx) + (Math.random() - 0.5) * 1.6;
-                const v = (4.3 + Math.random() ** 2 * THROW) * f;
+                const max = THROW / REACH_PER_SPEED;
+                const v = (3 + Math.random() * (max - 3)) * f;
                 g.vx += Math.cos(a) * v + pvx * 0.18;
                 g.vy += Math.sin(a) * v + pvy * 0.18;
+                const speed = Math.hypot(g.vx, g.vy);
+                if (speed > max) {
+                  g.vx *= max / speed;
+                  g.vy *= max / speed;
+                }
                 g.free = true;
                 g.wait = -1;
               } else {
