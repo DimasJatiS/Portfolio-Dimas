@@ -68,6 +68,8 @@ export type RawActivity = {
   cover?: RawImage;
   gallery?: RawImage[];
   url?: string;
+  /** Button text for `url`, e.g. "Strava" or "Certificate"; falls back to "Link". */
+  urlLabel?: I18n;
   featured?: boolean;
   order?: number;
   glyph?: GlyphId;
@@ -136,6 +138,7 @@ export type Activity = {
   cover?: Img;
   gallery: Img[];
   url?: string;
+  urlLabel?: string;
   featured: boolean;
   hasDetail: boolean;
   glyph: GlyphId;

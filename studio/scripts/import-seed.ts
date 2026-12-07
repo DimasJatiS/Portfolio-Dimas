@@ -81,6 +81,7 @@ for (const a of seed.activities)
     cover: await image(a.cover),
     gallery: await gallery(a.gallery),
     url: a.url,
+    urlLabel: loc("localeString", a.urlLabel),
     featured: a.featured,
     order: a.order,
     glyph: a.glyph,

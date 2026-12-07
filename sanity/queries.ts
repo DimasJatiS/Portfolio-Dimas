@@ -14,7 +14,7 @@ export const contentQuery = defineQuery(`{
     "cover": cover${image}, "gallery": gallery[]${image}
   },
   "activities": *[_type == "activity" && defined(slug.current)] | order(order asc){
-    title, "slug": slug.current, org, type, startDate, endDate, summary, body, url, featured, order, glyph,
+    title, "slug": slug.current, org, type, startDate, endDate, summary, body, url, urlLabel, featured, order, glyph,
     "cover": cover${image}, "gallery": gallery[]${image}
   },
   "skills": *[_type == "skillGroup"] | order(order asc){ title, items, order }

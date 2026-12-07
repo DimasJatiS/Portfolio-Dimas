@@ -18,6 +18,7 @@ export const activity = defineType({
     defineField({ name: "cover", type: "altImage" }),
     defineField({ name: "gallery", type: "array", of: [{ type: "altImage" }] }),
     defineField({ name: "url", type: "url" }),
+    defineField({ name: "urlLabel", title: "URL button label", type: "localeString", description: "e.g. Strava, Certificate. Empty shows \"Link\"." }),
     defineField({
       name: "glyph",
       type: "string",

@@ -592,6 +592,7 @@ export const seed: RawContent = {
       type: "event",
       startDate: "2026-01-01",
       url: "https://strava.app.link/NNpNaoyzD8b",
+      urlLabel: { en: "Strava", id: "Strava" },
       summary: {
         en: "Finished Mandiri Jogja Marathon (half), Pocari Sweat Run Bandung (half) and Borobudur Marathon (full).",
         id: "Menyelesaikan Mandiri Jogja Marathon (HM), Pocari Sweat Run Bandung (HM), dan Borobudur Marathon (FM).",

@@ -96,6 +96,7 @@ export function resolveContent(raw: RawContent, locale: Locale): Content {
       cover,
       gallery,
       url: a.url,
+      urlLabel: pick(a.urlLabel, locale),
       featured: a.featured !== false,
       hasDetail: Boolean(body || cover || gallery.length),
       glyph: isGlyph(a.glyph) ? a.glyph : TYPE_GLYPH[a.type ?? "event"],
