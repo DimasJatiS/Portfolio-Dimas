@@ -4,12 +4,21 @@ import { useRef } from "react";
 import { gsap, getTier, useGSAP } from "@/lib/motion/gsap";
 import { kineticPull } from "@/lib/motion/parallax";
 
-/** One dust grain. `cx/cy` is its 2px cell in the text, `hx/hy` its home inside that cell; all relative to the text box. */
-type Grain = { cx: number; cy: number; hx: number; hy: number; x: number; y: number; vx: number; vy: number; k: number; s: number; t: number; free: boolean };
+/**
+ * One dust grain. `cx/cy` is its 2px cell in the text, `hx/hy` its home inside that cell; all relative to the text box.
+ * `wait` counts down the frames a landed grain stays dust before it is text again (-1 while flying).
+ */
+type Grain = { cx: number; cy: number; hx: number; hy: number; x: number; y: number; vx: number; vy: number; k: number; s: number; t: number; free: boolean; wait: number };
 
 const STEP = 2;
 const FLIGHT = 10; // frames (at 60 fps) a grain flies freely before its spring pulls it home
 const RAMP = 10; // frames for that spring to reach full strength; with these, the furthest grain lands in ~1 s
+// Frames (at 60 fps) a landed grain stays dust before it turns back into text. Each grain waits a random 0.5-1.5x of
+// this, so the name refills gradually from dust instead of snapping back. Raise it to linger longer.
+const SETTLE = 60;
+// Fastest launch speed (px per frame at 60 fps). Throw distance scales linearly with it: at 58 most grains fly
+// ~40-160 px and the furthest ~530 px. Lower it for a tighter scatter.
+const THROW = 58;
 
 /**
  * Text that crumbles into dust under the pointer: only the grains the pointer touches burst away (across the whole
@@ -85,7 +94,7 @@ export function KineticText({ children, className = "" }: { children: string; cl
             if (!inked(x, y)) continue;
             const hx = x + Math.random() * STEP;
             const hy = y + Math.random() * STEP;
-            grains.push({ cx: x, cy: y, hx, hy, x: hx, y: hy, vx: 0, vy: 0, k: 0.08 + Math.random() * 0.04, s: 0.6 + Math.random() * 0.8, t: 0, free: false });
+            grains.push({ cx: x, cy: y, hx, hy, x: hx, y: hy, vx: 0, vy: 0, k: 0.08 + Math.random() * 0.04, s: 0.6 + Math.random() * 0.8, t: 0, free: false, wait: -1 });
           }
       };
 
@@ -116,13 +125,15 @@ export function KineticText({ children, className = "" }: { children: string; cl
             const d = Math.hypot(dx, dy) || 1;
             const f = kineticPull(d, radius);
             if (f > 0) {
-              if (!g.free) {
+              // Resting grains (landed, still dust) burst again just like solid ones.
+              if (!g.free || g.wait >= 0) {
                 // Burst: away from the pointer, fanned out, with a wide spread of speeds so dust reaches the window edges.
                 const a = Math.atan2(dy, dx) + (Math.random() - 0.5) * 1.6;
-                const v = (6 + Math.random() ** 2 * 80) * f;
-                g.vx += Math.cos(a) * v + pvx * 0.25;
-                g.vy += Math.sin(a) * v + pvy * 0.25;
+                const v = (4.3 + Math.random() ** 2 * THROW) * f;
+                g.vx += Math.cos(a) * v + pvx * 0.18;
+                g.vy += Math.sin(a) * v + pvy * 0.18;
                 g.free = true;
+                g.wait = -1;
               } else {
                 // Already loose and drifting home: keep it off the pointer instead of letting it settle under it.
                 g.vx += (dx / d) * f * 3;
@@ -132,6 +143,12 @@ export function KineticText({ children, className = "" }: { children: string; cl
             }
           }
           if (!g.free) continue;
+          if (g.wait >= 0) {
+            g.wait -= steps;
+            if (g.wait < 0) g.free = false; // done resting: it is text again
+            else loose.push(g);
+            continue;
+          }
           // Free flight first, then a spring that ramps in: a wide scatter that still lands within about a second.
           let ramp = 0;
           for (let s = 0; s < steps; s++) {
@@ -144,13 +161,14 @@ export function KineticText({ children, className = "" }: { children: string; cl
             g.x += g.vx;
             g.y += g.vy;
           }
-          // Landed: it is text again.
+          // Landed: rest at home as dust for a while, then become text.
           if (ramp === 1 && Math.abs(g.hx - g.x) < 0.75 && Math.abs(g.hy - g.y) < 0.75 && Math.abs(g.vx) + Math.abs(g.vy) < 0.5) {
-            g.free = false;
             g.x = g.hx;
             g.y = g.hy;
             g.vx = g.vy = 0;
-          } else loose.push(g);
+            g.wait = SETTLE * (0.5 + Math.random());
+          }
+          loose.push(g);
         }
         pvx *= 0.8;
         pvy *= 0.8;
@@ -189,6 +207,8 @@ export function KineticText({ children, className = "" }: { children: string; cl
         pvx = pvy = 0;
         window.addEventListener("pointermove", onMove, { passive: true });
         if (frame) return; // still settling from the last hover: keep the loose grains flying
+        // Mid-entrance the letters are still moving and blurred: a copy taken now would not match the settled text.
+        if (chars.some((c) => gsap.isTweening(c))) return;
         build();
         canvas.style.display = "block";
         frame = requestAnimationFrame(tick);
