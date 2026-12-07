@@ -53,7 +53,8 @@ export function Experience({ label, items }: Props) {
     () => {
       ref.current!.querySelectorAll<HTMLElement>("[data-row]").forEach((row) => {
         const slug = row.dataset.row!;
-        ScrollTrigger.create({ trigger: row, start: "top 60%", end: Number.MAX_SAFE_INTEGER, onToggle: (self) => set(slug, self.isActive) });
+        // Opening rows makes the page taller and re-measures the triggers; a row holding keyboard focus must not close under it.
+        ScrollTrigger.create({ trigger: row, start: "top 60%", end: Number.MAX_SAFE_INTEGER, onToggle: (self) => set(slug, self.isActive || row.contains(document.activeElement)) });
       });
     },
     { scope: ref },
