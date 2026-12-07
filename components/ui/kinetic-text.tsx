@@ -16,6 +16,9 @@ const RAMP = 10; // frames for that spring to reach full strength; with these, t
 // Frames (at 60 fps) a landed grain stays dust before it turns back into text. Each grain waits a random 0.5-1.5x of
 // this, so the name refills gradually from dust instead of snapping back. Raise it to linger longer.
 const SETTLE = 60;
+// Fastest launch speed (px per frame at 60 fps). Throw distance scales linearly with it: at 58 most grains fly
+// ~40-160 px and the furthest ~530 px. Lower it for a tighter scatter.
+const THROW = 58;
 
 /**
  * Text that crumbles into dust under the pointer: only the grains the pointer touches burst away (across the whole
@@ -126,9 +129,9 @@ export function KineticText({ children, className = "" }: { children: string; cl
               if (!g.free || g.wait >= 0) {
                 // Burst: away from the pointer, fanned out, with a wide spread of speeds so dust reaches the window edges.
                 const a = Math.atan2(dy, dx) + (Math.random() - 0.5) * 1.6;
-                const v = (6 + Math.random() ** 2 * 80) * f;
-                g.vx += Math.cos(a) * v + pvx * 0.25;
-                g.vy += Math.sin(a) * v + pvy * 0.25;
+                const v = (4.3 + Math.random() ** 2 * THROW) * f;
+                g.vx += Math.cos(a) * v + pvx * 0.18;
+                g.vy += Math.sin(a) * v + pvy * 0.18;
                 g.free = true;
                 g.wait = -1;
               } else {
