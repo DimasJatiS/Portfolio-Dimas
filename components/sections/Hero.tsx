@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 import { Accent } from "@/components/ui/Accent";
 import { KineticText } from "@/components/ui/kinetic-text";
 import { type CvLang, cvHref, cvLabel } from "@/lib/cv";
+import { COLUMNS, COLUMNS_SM } from "@/lib/hero-columns";
 import { heroState } from "@/lib/motion/heroState";
 import {
   gsap,
@@ -19,23 +20,6 @@ const HeroShader = dynamic(() => import("@/components/canvas/HeroShader"), {
   ssr: false,
 });
 
-// Spek 2.2: heights from the bottom (% of 100svh) and how far each column drops in the zoom (M-06).
-const COLUMNS = [
-  { h: 62, drop: 100 },
-  { h: 52, drop: 80 },
-  { h: 40, drop: 60 },
-  { h: 26, drop: 40 },
-  { h: 40, drop: 60 },
-  { h: 52, drop: 80 },
-  { h: 62, drop: 100 },
-];
-const COLUMNS_SM = [
-  { h: 62, drop: 100 },
-  { h: 44, drop: 70 },
-  { h: 26, drop: 40 },
-  { h: 44, drop: 70 },
-  { h: 62, drop: 100 },
-];
 // Three glint loops at most (Motion & Artwork §3); the rest are static glints.
 const LOOPING = new Set([0, 3, 5]);
 
