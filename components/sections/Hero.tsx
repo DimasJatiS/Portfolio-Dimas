@@ -9,9 +9,11 @@ import { HeroIntro } from "@/components/sections/HeroIntro";
 import { type CvLang, cvHref, cvLabel } from "@/lib/cv";
 import { COLUMNS, COLUMNS_SM } from "@/lib/hero-columns";
 import { heroState } from "@/lib/motion/heroState";
+import { INTRO, introDrop, introGroup, introStart } from "@/lib/motion/intro";
 import {
   gsap,
   getTier,
+  isMobile,
   SCRUB,
   ScrollTrigger,
   useGSAP,
@@ -44,26 +46,68 @@ export function Hero({ label, statement, cv }: Props) {
       const q = gsap.utils.selector(section);
       const tier = getTier();
 
-      // M-01 / M-02: once, time-based, after the display font is ready.
+      const ac = new AbortController();
+
+      // M-01 / M-02: name from blur, then the items. Set opacity before the from-tweens render.
+      const revealText = (tl: gsap.core.Timeline, at: number) => {
+        gsap.set(q("[data-hero-reveal]"), { opacity: 1, animation: "none" });
+        tl.from(
+          q("[data-hero-name] [data-char]"),
+          { opacity: 0, filter: "blur(12px)", yPercent: 20, stagger: 0.04, duration: 0.9, clearProps: "filter" },
+          at,
+        ).from(q("[data-hero-item]"), { opacity: 0, y: 16, stagger: 0.08, duration: 0.7 }, at + 0.3);
+      };
+
       if (tier !== "still") {
-        document.fonts.ready.then(() => {
-          gsap.set(q("[data-hero-reveal]"), { opacity: 1, animation: "none" });
-          gsap.from(q("[data-hero-name] [data-char]"), {
-            opacity: 0,
-            filter: "blur(12px)",
-            yPercent: 20,
-            stagger: 0.04,
-            duration: 0.9,
-            clearProps: "filter",
-          });
-          gsap.from(q("[data-hero-item]"), {
-            opacity: 0,
-            y: 16,
-            stagger: 0.08,
-            duration: 0.7,
-            delay: 0.3,
-          });
-        });
+        const d = document.documentElement;
+        const intro = q(".hero-intro")[0] as HTMLElement | undefined;
+        // Restored scroll: the fixed overlay would not line up with the scrolled columns.
+        // Late hydration: the CSS fallback already faded it, and animation:none would bring it back.
+        if (d.dataset.intro === "play" && (window.scrollY > 0 || !intro || getComputedStyle(intro).opacity !== "1"))
+          delete d.dataset.intro;
+
+        if (d.dataset.intro === "play" && intro) {
+          // M-00: overlay columns drop outside-in and land exactly on the real ones.
+          const cols = q(`[data-intro-set="${isMobile() ? "sm" : "lg"}"] [data-intro-col]`) as HTMLElement[];
+          const n = cols.length;
+          const frameH = (q(".sticky-frame")[0] as HTMLElement).offsetHeight;
+          const lastGroup = introGroup((n - 1) / 2, n);
+          let done = false;
+          const skip = new AbortController();
+          ac.signal.addEventListener("abort", () => skip.abort());
+          const finish = () => {
+            if (done) return;
+            done = true;
+            skip.abort();
+            gsap.set(cols, { clearProps: "willChange" });
+            delete d.dataset.intro;
+          };
+          const tl = gsap.timeline({ paused: true });
+          gsap.set(intro, { animation: "none" });
+          gsap.set(cols, { willChange: "transform" });
+          cols.forEach((col, i) =>
+            tl.to(
+              col,
+              {
+                y: (introDrop(Number(col.dataset.h)) / 100) * frameH,
+                duration: introGroup(i, n) === lastGroup ? INTRO.last : INTRO.duration,
+                ease: INTRO.ease,
+              },
+              introStart(i, n),
+            ),
+          );
+          const lastAt = introStart((n - 1) / 2, n);
+          // Drop the overlay the moment d lands: it sits above the hero text (z-55).
+          tl.call(finish, undefined, lastAt + INTRO.last);
+          revealText(tl, lastAt + INTRO.textAt);
+          // Any input skips to the end, so the zoom never scrubs under a moving overlay.
+          for (const type of ["wheel", "touchstart", "keydown", "pointerdown", "scroll"])
+            window.addEventListener(type, () => (tl.progress(1), finish()), { once: true, passive: true, signal: skip.signal });
+          // A slow font must not hold the covered screen.
+          Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 400))]).then(() => tl.play());
+        } else {
+          document.fonts.ready.then(() => revealText(gsap.timeline(), 0));
+        }
       }
 
       // Pause the shader and the glint loops while the hero is off-screen.
@@ -107,7 +151,7 @@ export function Hero({ label, statement, cv }: Props) {
             1 - e.clientY / window.innerHeight,
           );
         };
-        window.addEventListener("pointermove", onMove, { passive: true });
+        window.addEventListener("pointermove", onMove, { passive: true, signal: ac.signal });
         // Load three.js only after the page is idle, so it never competes with LCP (M-03).
         const start = () =>
           "requestIdleCallback" in window
@@ -115,8 +159,8 @@ export function Hero({ label, statement, cv }: Props) {
             : setTimeout(() => setShader("on"), 300);
         if (document.readyState === "complete") start();
         else window.addEventListener("load", start, { once: true });
-        return () => window.removeEventListener("pointermove", onMove);
       }
+      return () => ac.abort();
     },
     { scope: ref },
   );
