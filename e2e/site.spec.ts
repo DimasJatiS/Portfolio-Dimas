@@ -206,7 +206,7 @@ test("intro plays once per session and hands off to the hero", async ({ page }) 
   await page.goto("/?motion=lite");
   expect(await page.evaluate(() => sessionStorage.getItem("intro"))).toBe("1");
   // Emulated phones hydrate slowly headless; this checks the handoff, not the speed.
-  await expect(page.locator(".hero-intro")).toBeHidden({ timeout: 6000 });
+  await expect(page.locator(".hero-intro")).toBeHidden({ timeout: 10_000 });
   await expect(page.locator("html")).not.toHaveAttribute("data-intro", "play");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("opacity", "1");
   await page.goto("/id?motion=lite");

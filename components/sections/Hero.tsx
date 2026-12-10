@@ -9,7 +9,7 @@ import { HeroIntro } from "@/components/sections/HeroIntro";
 import { type CvLang, cvHref, cvLabel } from "@/lib/cv";
 import { COLUMNS, COLUMNS_SM } from "@/lib/hero-columns";
 import { heroState } from "@/lib/motion/heroState";
-import { INTRO, introDrop, introGroup, introStart } from "@/lib/motion/intro";
+import { INTRO, introDrop, introDuration, introGlint, introStart } from "@/lib/motion/intro";
 import {
   gsap,
   getTier,
@@ -71,7 +71,6 @@ export function Hero({ label, statement, cv }: Props) {
           const cols = q(`[data-intro-set="${isMobile() ? "sm" : "lg"}"] [data-intro-col]`) as HTMLElement[];
           const n = cols.length;
           const frameH = (q(".sticky-frame")[0] as HTMLElement).offsetHeight;
-          const lastGroup = introGroup((n - 1) / 2, n);
           let done = false;
           const skip = new AbortController();
           ac.signal.addEventListener("abort", () => skip.abort());
@@ -85,21 +84,43 @@ export function Hero({ label, statement, cv }: Props) {
           const tl = gsap.timeline({ paused: true });
           gsap.set(intro, { animation: "none" });
           gsap.set(cols, { willChange: "transform" });
-          cols.forEach((col, i) =>
+          cols.forEach((col, i) => {
+            const landed = introStart(i, n) + introDuration(i, n);
             tl.to(
               col,
-              {
-                y: (introDrop(Number(col.dataset.h)) / 100) * frameH,
-                duration: introGroup(i, n) === lastGroup ? INTRO.last : INTRO.duration,
-                ease: INTRO.ease,
-              },
+              { y: (introDrop(Number(col.dataset.h)) / 100) * frameH, duration: introDuration(i, n), ease: INTRO.ease },
               introStart(i, n),
-            ),
-          );
+            );
+            // Landed: the real column sits exactly beneath, so go see-through and let the hero text
+            // show while the glint still runs on top.
+            tl.set(col, { backgroundColor: "transparent", borderTopColor: "transparent" }, landed);
+            // Bronze glint sweeps the top edge as the column lands; pairs light up together.
+            const glint = col.firstElementChild as HTMLElement;
+            const g = introGlint(i, n);
+            tl.to(glint, { x: () => col.offsetWidth - glint.offsetWidth, duration: g.duration, ease: "power2.out" }, g.at);
+            tl.to(
+              glint,
+              {
+                keyframes: [
+                  { opacity: 1, duration: g.duration * 0.35, ease: "power1.out" },
+                  { opacity: 0, duration: g.duration * 0.65, ease: "power1.in" },
+                ],
+              },
+              g.at,
+            );
+          });
           const lastAt = introStart((n - 1) / 2, n);
-          // Drop the overlay the moment d lands: it sits above the hero text (z-55).
-          tl.call(finish, undefined, lastAt + INTRO.last);
+          const last = introGlint((n - 1) / 2, n);
+          // Release the overlay once d's glint has faded; nothing of it is left on screen.
+          tl.call(finish, undefined, last.at + last.duration);
           revealText(tl, lastAt + INTRO.textAt);
+          // After the name: the scroll hint (desktop only) pulses once to invite exploring.
+          const hint = q("[data-scroll-hint]")[0];
+          if (hint && !isMobile()) {
+            const at = tl.duration();
+            tl.fromTo(hint, { opacity: 0.6 }, { opacity: 1, duration: INTRO.pulse, ease: "power1.inOut" }, at);
+            tl.to(hint, { y: 4, duration: INTRO.pulse / 2, ease: "sine.inOut", yoyo: true, repeat: 1 }, at);
+          }
           // Any input skips to the end, so the zoom never scrubs under a moving overlay.
           for (const type of ["wheel", "touchstart", "keydown", "pointerdown", "scroll"])
             window.addEventListener(type, () => (tl.progress(1), finish()), { once: true, passive: true, signal: skip.signal });
@@ -283,7 +304,7 @@ export function Hero({ label, statement, cv }: Props) {
           data-hero-text
           className="label container-x absolute inset-x-0 bottom-6 flex items-center justify-end text-muted"
         >
-          <span aria-hidden className="hidden sm:inline">
+          <span aria-hidden data-scroll-hint className="hidden sm:inline">
             {t("scroll")} ↓
           </span>
         </div>

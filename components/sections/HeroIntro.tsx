@@ -17,7 +17,9 @@ export function HeroIntro() {
             width: `calc(${100 / cols.length}% + 1px)`,
             ["--drop" as string]: `${introDrop(c.h)}svh`,
           }}
-        />
+        >
+          <span className="glint intro-glint" />
+        </div>
       ))}
     </div>
   );

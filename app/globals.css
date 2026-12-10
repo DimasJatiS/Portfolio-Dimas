@@ -316,6 +316,12 @@ html.theme-transition .theme-icon * {
   }
 }
 
+/* M-00 landing glint: one sweep per overlay column, driven by the intro timeline. */
+.glint.intro-glint {
+  width: min(120px, 60%);
+  opacity: 0;
+}
+
 /* Hero column glints: three loops at most (Motion & Artwork §3), paused off-screen. */
 .glint {
   position: absolute;

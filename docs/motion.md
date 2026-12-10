@@ -19,7 +19,7 @@ Tiga momen besar dan hero case study memakai **track CSS** (`.track` + `.sticky-
 
 | ID | Tempat | Implementasi |
 | --- | --- | --- |
-| M-00 | `HeroIntro.tsx` + `Hero.tsx` + `lib/motion/intro.ts` | Pilar overlay setinggi layar turun luar→tengah (a+g, b+f, c+e, d; mobile a+e, b+d, c), stagger 0,12 dtk, `power4.inOut`, mendarat tepat di pilar asli lalu overlay dilepas. Sekali per sesi tab (`sessionStorage.intro`), tidak di `still` atau URL ber-`#hash`, `?intro=1` memaksa. Input apa pun langsung ke akhir; fallback CSS 3 dtk bila JS gagal |
+| M-00 | `HeroIntro.tsx` + `Hero.tsx` + `lib/motion/intro.ts` | Pilar overlay setinggi layar turun luar→tengah (a+g, b+f, c+e, d; mobile a+e, b+d, c), stagger 0,12 dtk, `power4.inOut`, mendarat tepat di pilar asli dan langsung transparan. Saat 85% turun, kilau bronze (`.glint.intro-glint`, `min(120px, 60%)`) menyapu tepi atasnya 0,6 dtk (d 0,75 dtk); overlay dilepas setelah kilau d pudar. Setelah nama tampil, `Scroll ↓` (desktop) berdenyut sekali 0,8 dtk. Sekali per sesi tab (`sessionStorage.intro`), tidak di `still` atau URL ber-`#hash`, `?intro=1` memaksa. Input apa pun langsung ke akhir; fallback CSS 3 dtk bila JS gagal |
 | M-01/02 | `Hero.tsx` | SplitText chars dari blur 12px, stagger 40ms; item stagger 80ms; fallback CSS bila JS gagal |
 | M-03/04 | `HeroShader.tsx` | Canvas dimuat setelah `load` + idle, fade 800ms; inti bronze lerp 0,06 ke pointer |
 | M-06/07/08 | `Hero.tsx` | Kolom `yPercent` 100/80/60/40, teks −30vh + fade, `uZoom` 0→1 (`lite`: div radial di-`scale`) |
