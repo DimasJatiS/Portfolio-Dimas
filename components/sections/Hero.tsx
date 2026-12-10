@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { Accent } from "@/components/ui/Accent";
 import { KineticText } from "@/components/ui/kinetic-text";
+import { HeroIntro } from "@/components/sections/HeroIntro";
 import { type CvLang, cvHref, cvLabel } from "@/lib/cv";
 import { COLUMNS, COLUMNS_SM } from "@/lib/hero-columns";
 import { heroState } from "@/lib/motion/heroState";
@@ -243,6 +244,7 @@ export function Hero({ label, statement, cv }: Props) {
           </span>
         </div>
       </div>
+      <HeroIntro />
     </section>
   );
 }
