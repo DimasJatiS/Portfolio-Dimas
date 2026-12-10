@@ -24,7 +24,7 @@ No environment variables are needed: without Sanity the site renders from the lo
 | `pnpm test:e2e` | Playwright (desktop + mobile Chromium, axe) against a production build on 3110 |
 | `pnpm perf` | Performance budgets on a throttled "budget phone" and "budget laptop" (load, scroll, idle CPU, taps, memory) against a production build on 3111 |
 | `pnpm perf:bench` | Same suite, 5 loads per page, compared with your saved baseline (`pnpm perf:baseline`) |
-| `pnpm perf:lighthouse` | Lighthouse CI, mobile preset (`:desktop` for desktop; `LHCI_BASE=https://…` for the live site) |
+| `pnpm perf:lighthouse` | Lighthouse CI, mobile preset (`:desktop` for desktop; `PERF_LH_URL=https://…` for the live site) |
 | `pnpm media` | Regenerates optimized project images, the grain tile, hero fallbacks and topographic contours from `projects/` |
 | `pnpm --filter studio dev` | Sanity Studio on port 3333 (`SANITY_STUDIO_PROJECT_ID` required) |
 

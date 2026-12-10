@@ -74,3 +74,4 @@ jobs:
           name: lighthouse
           path: .lighthouse
           if-no-files-found: ignore
+          include-hidden-files: true

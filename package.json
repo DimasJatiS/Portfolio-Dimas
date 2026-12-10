@@ -23,7 +23,7 @@
     "perf:bench": "PERF_RUNS=5 playwright test -c playwright.perf.config.ts --retries=0; node scripts/perf-compare.mjs",
     "perf:baseline": "cp perf-results/metrics.json perf/baseline.json",
     "perf:lighthouse": "lhci autorun",
-    "perf:lighthouse:desktop": "LHCI_PRESET=desktop lhci autorun"
+    "perf:lighthouse:desktop": "PERF_LH_PRESET=desktop lhci autorun"
   },
   "dependencies": {
     "@gsap/react": "2.1.2",

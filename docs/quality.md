@@ -15,7 +15,7 @@ pnpm perf:bench           # 5 load per halaman, lalu bandingkan dengan baseline
 pnpm perf:baseline        # simpan hasil terakhir sebagai baseline (lokal, tidak di-commit)
 pnpm perf:lighthouse      # Lighthouse CI mobile, 3 run per URL, laporan di .lighthouse/mobile
 pnpm perf:lighthouse:desktop
-LHCI_BASE=https://dimasjatis.dev pnpm perf:lighthouse   # ukur situs live
+PERF_LH_URL=https://dimasjatis.dev pnpm perf:lighthouse   # ukur situs live
 ```
 
 Alur membandingkan sebuah perubahan: di `main` jalankan `pnpm build && pnpm perf:bench && pnpm perf:baseline`, pindah ke branch, `pnpm build && pnpm perf:bench`. Tabel "Compared with baseline" menandai metrik yang bergeser lebih dari 10% (▲ lebih buruk, ▼ lebih baik). Baseline berlaku per mesin, jadi jangan bandingkan angka Mac dengan angka CI.
