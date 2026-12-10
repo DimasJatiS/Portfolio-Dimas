@@ -300,6 +300,22 @@ html.theme-transition .theme-icon * {
   }
 }
 
+/* M-00 pillar preloader: shown only when the boot script chose to play it. If JS never takes
+   over, the fallback clears it after 3 s so the site is never covered for good. */
+.hero-intro {
+  display: none;
+}
+:root[data-intro="play"] .hero-intro {
+  display: block;
+  animation: intro-fallback 0.3s 3s forwards;
+}
+@keyframes intro-fallback {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 /* Hero column glints: three loops at most (Motion & Artwork §3), paused off-screen. */
 .glint {
   position: absolute;

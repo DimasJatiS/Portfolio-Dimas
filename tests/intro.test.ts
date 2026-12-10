@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { bootScript } from "@/lib/motion/tier";
 import { introDrop, introGroup, introStart, shouldPlayIntro } from "@/lib/motion/intro";
 
 describe("introGroup", () => {
@@ -31,5 +32,12 @@ describe("shouldPlayIntro", () => {
   it("?intro=1 memaksa main kecuali reduced motion", () => {
     expect(shouldPlayIntro({ ...base, seen: true, force: true })).toBe(true);
     expect(shouldPlayIntro({ ...base, tier: "still", force: true })).toBe(false);
+  });
+});
+
+describe("bootScript", () => {
+  it("decides the intro before paint", () => {
+    expect(bootScript).toContain("shouldPlayIntro");
+    expect(bootScript).toContain('"intro"');
   });
 });
