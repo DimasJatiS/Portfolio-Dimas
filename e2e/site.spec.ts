@@ -200,3 +200,37 @@ test("featured covers and timeline photos are never cropped", async ({ page }) =
   await expect(page.locator("#experience img[data-photo]").first()).toBeAttached();
   await check("#experience img[data-photo]");
 });
+
+// M-00 pillar preloader. Headless runs use `lite` (WebGL `full` stalls headless Chromium).
+test("intro plays once per session and hands off to the hero", async ({ page }) => {
+  await page.goto("/?motion=lite");
+  expect(await page.evaluate(() => sessionStorage.getItem("intro"))).toBe("1");
+  // Emulated phones hydrate slowly headless; this checks the handoff, not the speed.
+  await expect(page.locator(".hero-intro")).toBeHidden({ timeout: 6000 });
+  await expect(page.locator("html")).not.toHaveAttribute("data-intro", "play");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("opacity", "1");
+  await page.goto("/id?motion=lite");
+  await expect(page.locator("html")).not.toHaveAttribute("data-intro", "play");
+});
+
+test("no intro with reduced motion or a hash", async ({ page }) => {
+  await page.goto("/?motion=still&intro=1");
+  await expect(page.locator(".hero-intro")).toBeHidden();
+  await page.goto("/?motion=lite#work");
+  await expect(page.locator("html")).not.toHaveAttribute("data-intro", "play");
+});
+
+test("JS off: the overlay never shows", async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  await page.goto("/?motion=lite");
+  await expect(page.locator(".hero-intro")).toBeHidden();
+  await ctx.close();
+});
+
+test("app JS fails: the overlay clears by itself", async ({ page }) => {
+  await page.route("**/_next/static/chunks/**", (r) => r.abort());
+  await page.goto("/?motion=lite&intro=1");
+  await expect(page.locator("html")).toHaveAttribute("data-intro", "play");
+  await expect(page.locator(".hero-intro")).toBeHidden({ timeout: 3500 });
+});
