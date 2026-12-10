@@ -18,7 +18,12 @@
     "test:e2e": "playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "media": "node scripts/prepare-media.mjs",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "perf": "playwright test -c playwright.perf.config.ts",
+    "perf:bench": "PERF_RUNS=5 playwright test -c playwright.perf.config.ts --retries=0; node scripts/perf-compare.mjs",
+    "perf:baseline": "cp perf-results/metrics.json perf/baseline.json",
+    "perf:lighthouse": "lhci autorun",
+    "perf:lighthouse:desktop": "LHCI_PRESET=desktop lhci autorun"
   },
   "dependencies": {
     "@gsap/react": "2.1.2",
@@ -40,6 +45,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@lhci/cli": "^0.16.1",
     "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "26.6.11",
