@@ -13,6 +13,12 @@ export const INTRO = {
   glint: 0.6,
   glintLast: 0.75,
   pulse: 0.8,
+  // The initials D J S glide from the middle of the screen to their places in the name.
+  markAt: 0.2,
+  mark: 1.15,
+  // Longest the pillars wait, still covering the screen: for fonts, and (full tier) for the shader's first frame.
+  fontMax: 0.4,
+  shaderMax: 1.2,
 } as const;
 
 /** Outside-in pairs: 7 columns → [0,1,2,3,2,1,0]. */

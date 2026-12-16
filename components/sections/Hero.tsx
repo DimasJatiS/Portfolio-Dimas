@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Accent } from "@/components/ui/Accent";
 import { KineticText } from "@/components/ui/kinetic-text";
 import { HeroIntro } from "@/components/sections/HeroIntro";
@@ -26,6 +26,11 @@ const HeroShader = dynamic(() => import("@/components/canvas/HeroShader"), {
 // Three glint loops at most (Motion & Artwork §3); the rest are static glints.
 const LOOPING = new Set([0, 3, 5]);
 
+const NAME = "DIMAS JATI SATRIA";
+const INITIALS = NAME.split(" ").map((word) => word[0]!);
+const NAME_TYPE =
+  "display font-[family-name:var(--font-playfair)] text-[clamp(40px,18vw,80px)] tracking-[-0.01em] sm:text-[clamp(44px,8.6vw,140px)]";
+
 type Props = {
   label: string;
   statement: string;
@@ -39,6 +44,8 @@ export function Hero({ label, statement, cv }: Props) {
   const locale = useLocale();
   const ref = useRef<HTMLElement>(null);
   const [shader, setShader] = useState<"off" | "on" | "failed">("off");
+  const drawnRef = useRef<() => void>(undefined);
+  const onDrawn = useCallback(() => drawnRef.current?.(), []);
 
   useGSAP(
     () => {
@@ -47,12 +54,14 @@ export function Hero({ label, statement, cv }: Props) {
       const tier = getTier();
 
       const ac = new AbortController();
+      let introPlays = false;
 
       // M-01 / M-02: name from blur, then the items. Set opacity before the from-tweens render.
-      const revealText = (tl: gsap.core.Timeline, at: number) => {
+      // After the intro the initials are already on screen, so only the other letters come from blur.
+      const revealText = (tl: gsap.core.Timeline, at: number, chars = q("[data-hero-name] [data-char]")) => {
         gsap.set(q("[data-hero-reveal]"), { opacity: 1, animation: "none" });
         tl.from(
-          q("[data-hero-name] [data-char]"),
+          chars,
           { opacity: 0, filter: "blur(12px)", yPercent: 20, stagger: 0.04, duration: 0.9, clearProps: "filter" },
           at,
         ).from(q("[data-hero-item]"), { opacity: 0, y: 16, stagger: 0.08, duration: 0.7 }, at + 0.3);
@@ -61,12 +70,14 @@ export function Hero({ label, statement, cv }: Props) {
       if (tier !== "still") {
         const d = document.documentElement;
         const intro = q(".hero-intro")[0] as HTMLElement | undefined;
+        const fading = () => q(".hero-intro, .intro-mark").some((el) => getComputedStyle(el).opacity !== "1");
         // Restored scroll: the fixed overlay would not line up with the scrolled columns.
         // Late hydration: the CSS fallback already faded it, and animation:none would bring it back.
-        if (d.dataset.intro === "play" && (window.scrollY > 0 || !intro || getComputedStyle(intro).opacity !== "1"))
+        if (d.dataset.intro === "play" && (window.scrollY > 0 || !intro || fading()))
           delete d.dataset.intro;
 
         if (d.dataset.intro === "play" && intro) {
+          introPlays = true;
           // M-00: overlay columns drop outside-in and land exactly on the real ones.
           const cols = q(`[data-intro-set="${isMobile() ? "sm" : "lg"}"] [data-intro-col]`) as HTMLElement[];
           const n = cols.length;
@@ -82,7 +93,7 @@ export function Hero({ label, statement, cv }: Props) {
             delete d.dataset.intro;
           };
           const tl = gsap.timeline({ paused: true });
-          gsap.set(intro, { animation: "none" });
+          gsap.set([intro, ...q(".intro-mark")], { animation: "none" });
           gsap.set(cols, { willChange: "transform" });
           cols.forEach((col, i) => {
             const landed = introStart(i, n) + introDuration(i, n);
@@ -113,7 +124,17 @@ export function Hero({ label, statement, cv }: Props) {
           const last = introGlint((n - 1) / 2, n);
           // Release the overlay once d's glint has faded; nothing of it is left on screen.
           tl.call(finish, undefined, last.at + last.duration);
-          revealText(tl, lastAt + INTRO.textAt);
+          // The waiting D J S glide onto the same letters of the name; the real ones take over as they land.
+          const marks = q("[data-intro-mark]") as HTMLElement[];
+          const initials = q("[data-hero-name] [data-char]:first-child") as HTMLElement[];
+          const gap = (side: "left" | "top") => (i: number, el: HTMLElement) =>
+            initials[i]!.getBoundingClientRect()[side] - el.getBoundingClientRect()[side];
+          tl.to(marks, { opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "power2.out" }, 0);
+          tl.to(marks, { x: gap("left"), y: gap("top"), duration: INTRO.mark, ease: "power3.inOut" }, INTRO.markAt);
+          gsap.set(initials, { opacity: 0 });
+          tl.set(initials, { opacity: 1 }, INTRO.markAt + INTRO.mark);
+          tl.set(marks, { opacity: 0 }, INTRO.markAt + INTRO.mark);
+          revealText(tl, lastAt + INTRO.textAt, q("[data-hero-name] [data-char]:not(:first-child)"));
           // After the name: the scroll hint (desktop only) pulses once to invite exploring.
           const hint = q("[data-scroll-hint]")[0];
           if (hint && !isMobile()) {
@@ -124,8 +145,20 @@ export function Hero({ label, statement, cv }: Props) {
           // Any input skips to the end, so the zoom never scrubs under a moving overlay.
           for (const type of ["wheel", "touchstart", "keydown", "pointerdown", "scroll"])
             window.addEventListener(type, () => (tl.progress(1), finish()), { once: true, passive: true, signal: skip.signal });
-          // A slow font must not hold the covered screen.
-          Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 400))]).then(() => tl.play());
+          // Heavy work happens while the pillars still cover the screen, but a slow font or GPU must not hold it.
+          const max = (s: number) => new Promise<void>((r) => setTimeout(r, s * 1000));
+          const drawn = new Promise<void>((r) => (drawnRef.current = r));
+          Promise.all([
+            Promise.race([document.fonts.ready, max(INTRO.fontMax)]),
+            tier === "full" && Promise.race([drawn, max(INTRO.shaderMax)]),
+          ]).then(() => {
+            // Ready before the letters are sharp: carry on from where the CSS animation is, without a jump.
+            marks.forEach((m) => {
+              const { opacity, filter } = getComputedStyle(m);
+              gsap.set(m, { animation: "none", opacity, filter });
+            });
+            if (!done) tl.play();
+          });
         } else {
           document.fonts.ready.then(() => revealText(gsap.timeline(), 0));
         }
@@ -173,12 +206,14 @@ export function Hero({ label, statement, cv }: Props) {
           );
         };
         window.addEventListener("pointermove", onMove, { passive: true, signal: ac.signal });
-        // Load three.js only after the page is idle, so it never competes with LCP (M-03).
+        // Without the intro, load three.js only after the page is idle, so it never competes with LCP (M-03).
+        // With it, the pillars are waiting for the shader: start now.
         const start = () =>
           "requestIdleCallback" in window
             ? requestIdleCallback(() => setShader("on"))
             : setTimeout(() => setShader("on"), 300);
-        if (document.readyState === "complete") start();
+        if (introPlays) setShader("on");
+        else if (document.readyState === "complete") start();
         else window.addEventListener("load", start, { once: true });
       }
       return () => ac.abort();
@@ -246,7 +281,7 @@ export function Hero({ label, statement, cv }: Props) {
             className="absolute bottom-[calc(26svh-9vmax)] left-1/2 -ml-[9vmax] size-[18vmax] rounded-full bg-[radial-gradient(circle,var(--accent)_0%,color-mix(in_srgb,var(--accent)_45%,transparent)_35%,transparent_70%)] in-data-[motion=still]:hidden"
           />
           {shader === "on" && (
-            <HeroShader onFallback={() => setShader("failed")} />
+            <HeroShader onFallback={() => setShader("failed")} onDrawn={onDrawn} />
           )}
         </div>
 
@@ -266,10 +301,10 @@ export function Hero({ label, statement, cv }: Props) {
             id="hero-name"
             data-hero-reveal
             data-hero-name
-            className="display font-[family-name:var(--font-playfair)] mt-5 max-w-[6em] text-[clamp(40px,18vw,80px)] tracking-[-0.01em] text-wrap sm:max-w-none sm:text-[clamp(44px,8.6vw,140px)] sm:whitespace-nowrap"
+            className={`${NAME_TYPE} mt-5 max-w-[6em] text-wrap sm:max-w-none sm:whitespace-nowrap`}
           >
             {/* Phones: 6em fits "Dimas Jati" (~4.4em) but not the whole name, so "Satria" drops to line 2. sm+ (iPad up): one line. */}
-            <KineticText>DIMAS JATI SATRIA</KineticText>
+            <KineticText>{NAME}</KineticText>
           </h1>
           <p
             data-hero-reveal
@@ -309,7 +344,7 @@ export function Hero({ label, statement, cv }: Props) {
           </span>
         </div>
       </div>
-      <HeroIntro />
+      <HeroIntro mark={INITIALS} markClass={NAME_TYPE} />
     </section>
   );
 }
