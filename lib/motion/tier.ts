@@ -1,3 +1,5 @@
+import { shouldPlayIntro } from "./intro";
+
 export type Tier = "full" | "lite" | "still";
 
 export type TierSignals = {
@@ -17,8 +19,8 @@ export function detectTier(s: TierSignals): Tier {
   return "full";
 }
 
-// Runs before first paint: theme (Night default) + motion tier, no flash.
-function boot(detect: typeof detectTier) {
+// Runs before first paint: theme (Night default) + motion tier + intro (M-00), no flash.
+function boot(detect: typeof detectTier, play: typeof shouldPlayIntro) {
   const d = document.documentElement;
   try {
     d.dataset.theme = localStorage.getItem("theme") === "day" ? "day" : "night";
@@ -34,6 +36,23 @@ function boot(detect: typeof detectTier) {
     memory: n.deviceMemory,
     saveData: Boolean(n.connection?.saveData),
   });
+  let seen = true; // storage blocked: skip rather than replay on every visit
+  try {
+    seen = sessionStorage.getItem("intro") === "1";
+  } catch {}
+  if (
+    play({
+      tier: d.dataset.motion as Tier,
+      seen,
+      hash: location.hash,
+      force: new URLSearchParams(location.search).get("intro") === "1",
+    })
+  ) {
+    d.dataset.intro = "play";
+    try {
+      sessionStorage.setItem("intro", "1");
+    } catch {}
+  }
 }
 
-export const bootScript = `(${boot.toString()})(${detectTier.toString()})`;
+export const bootScript = `(${boot.toString()})(${detectTier.toString()}, ${shouldPlayIntro.toString()})`;

@@ -5,11 +5,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { Accent } from "@/components/ui/Accent";
 import { KineticText } from "@/components/ui/kinetic-text";
+import { HeroIntro } from "@/components/sections/HeroIntro";
 import { type CvLang, cvHref, cvLabel } from "@/lib/cv";
+import { COLUMNS, COLUMNS_SM } from "@/lib/hero-columns";
 import { heroState } from "@/lib/motion/heroState";
+import { INTRO, introDrop, introDuration, introGlint, introStart } from "@/lib/motion/intro";
 import {
   gsap,
   getTier,
+  isMobile,
   SCRUB,
   ScrollTrigger,
   useGSAP,
@@ -19,23 +23,6 @@ const HeroShader = dynamic(() => import("@/components/canvas/HeroShader"), {
   ssr: false,
 });
 
-// Spek 2.2: heights from the bottom (% of 100svh) and how far each column drops in the zoom (M-06).
-const COLUMNS = [
-  { h: 62, drop: 100 },
-  { h: 52, drop: 80 },
-  { h: 40, drop: 60 },
-  { h: 26, drop: 40 },
-  { h: 40, drop: 60 },
-  { h: 52, drop: 80 },
-  { h: 62, drop: 100 },
-];
-const COLUMNS_SM = [
-  { h: 62, drop: 100 },
-  { h: 44, drop: 70 },
-  { h: 26, drop: 40 },
-  { h: 44, drop: 70 },
-  { h: 62, drop: 100 },
-];
 // Three glint loops at most (Motion & Artwork §3); the rest are static glints.
 const LOOPING = new Set([0, 3, 5]);
 
@@ -59,26 +46,89 @@ export function Hero({ label, statement, cv }: Props) {
       const q = gsap.utils.selector(section);
       const tier = getTier();
 
-      // M-01 / M-02: once, time-based, after the display font is ready.
+      const ac = new AbortController();
+
+      // M-01 / M-02: name from blur, then the items. Set opacity before the from-tweens render.
+      const revealText = (tl: gsap.core.Timeline, at: number) => {
+        gsap.set(q("[data-hero-reveal]"), { opacity: 1, animation: "none" });
+        tl.from(
+          q("[data-hero-name] [data-char]"),
+          { opacity: 0, filter: "blur(12px)", yPercent: 20, stagger: 0.04, duration: 0.9, clearProps: "filter" },
+          at,
+        ).from(q("[data-hero-item]"), { opacity: 0, y: 16, stagger: 0.08, duration: 0.7 }, at + 0.3);
+      };
+
       if (tier !== "still") {
-        document.fonts.ready.then(() => {
-          gsap.set(q("[data-hero-reveal]"), { opacity: 1, animation: "none" });
-          gsap.from(q("[data-hero-name] [data-char]"), {
-            opacity: 0,
-            filter: "blur(12px)",
-            yPercent: 20,
-            stagger: 0.04,
-            duration: 0.9,
-            clearProps: "filter",
+        const d = document.documentElement;
+        const intro = q(".hero-intro")[0] as HTMLElement | undefined;
+        // Restored scroll: the fixed overlay would not line up with the scrolled columns.
+        // Late hydration: the CSS fallback already faded it, and animation:none would bring it back.
+        if (d.dataset.intro === "play" && (window.scrollY > 0 || !intro || getComputedStyle(intro).opacity !== "1"))
+          delete d.dataset.intro;
+
+        if (d.dataset.intro === "play" && intro) {
+          // M-00: overlay columns drop outside-in and land exactly on the real ones.
+          const cols = q(`[data-intro-set="${isMobile() ? "sm" : "lg"}"] [data-intro-col]`) as HTMLElement[];
+          const n = cols.length;
+          const frameH = (q(".sticky-frame")[0] as HTMLElement).offsetHeight;
+          let done = false;
+          const skip = new AbortController();
+          ac.signal.addEventListener("abort", () => skip.abort());
+          const finish = () => {
+            if (done) return;
+            done = true;
+            skip.abort();
+            gsap.set(cols, { clearProps: "willChange" });
+            delete d.dataset.intro;
+          };
+          const tl = gsap.timeline({ paused: true });
+          gsap.set(intro, { animation: "none" });
+          gsap.set(cols, { willChange: "transform" });
+          cols.forEach((col, i) => {
+            const landed = introStart(i, n) + introDuration(i, n);
+            tl.to(
+              col,
+              { y: (introDrop(Number(col.dataset.h)) / 100) * frameH, duration: introDuration(i, n), ease: INTRO.ease },
+              introStart(i, n),
+            );
+            // Landed: the real column sits exactly beneath, so go see-through and let the hero text
+            // show while the glint still runs on top.
+            tl.set(col, { backgroundColor: "transparent", borderTopColor: "transparent" }, landed);
+            // Bronze glint sweeps the top edge as the column lands; pairs light up together.
+            const glint = col.firstElementChild as HTMLElement;
+            const g = introGlint(i, n);
+            tl.to(glint, { x: () => col.offsetWidth - glint.offsetWidth, duration: g.duration, ease: "power2.out" }, g.at);
+            tl.to(
+              glint,
+              {
+                keyframes: [
+                  { opacity: 1, duration: g.duration * 0.35, ease: "power1.out" },
+                  { opacity: 0, duration: g.duration * 0.65, ease: "power1.in" },
+                ],
+              },
+              g.at,
+            );
           });
-          gsap.from(q("[data-hero-item]"), {
-            opacity: 0,
-            y: 16,
-            stagger: 0.08,
-            duration: 0.7,
-            delay: 0.3,
-          });
-        });
+          const lastAt = introStart((n - 1) / 2, n);
+          const last = introGlint((n - 1) / 2, n);
+          // Release the overlay once d's glint has faded; nothing of it is left on screen.
+          tl.call(finish, undefined, last.at + last.duration);
+          revealText(tl, lastAt + INTRO.textAt);
+          // After the name: the scroll hint (desktop only) pulses once to invite exploring.
+          const hint = q("[data-scroll-hint]")[0];
+          if (hint && !isMobile()) {
+            const at = tl.duration();
+            tl.fromTo(hint, { opacity: 0.6 }, { opacity: 1, duration: INTRO.pulse, ease: "power1.inOut" }, at);
+            tl.to(hint, { y: 4, duration: INTRO.pulse / 2, ease: "sine.inOut", yoyo: true, repeat: 1 }, at);
+          }
+          // Any input skips to the end, so the zoom never scrubs under a moving overlay.
+          for (const type of ["wheel", "touchstart", "keydown", "pointerdown", "scroll"])
+            window.addEventListener(type, () => (tl.progress(1), finish()), { once: true, passive: true, signal: skip.signal });
+          // A slow font must not hold the covered screen.
+          Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 400))]).then(() => tl.play());
+        } else {
+          document.fonts.ready.then(() => revealText(gsap.timeline(), 0));
+        }
       }
 
       // Pause the shader and the glint loops while the hero is off-screen.
@@ -122,7 +172,7 @@ export function Hero({ label, statement, cv }: Props) {
             1 - e.clientY / window.innerHeight,
           );
         };
-        window.addEventListener("pointermove", onMove, { passive: true });
+        window.addEventListener("pointermove", onMove, { passive: true, signal: ac.signal });
         // Load three.js only after the page is idle, so it never competes with LCP (M-03).
         const start = () =>
           "requestIdleCallback" in window
@@ -130,8 +180,8 @@ export function Hero({ label, statement, cv }: Props) {
             : setTimeout(() => setShader("on"), 300);
         if (document.readyState === "complete") start();
         else window.addEventListener("load", start, { once: true });
-        return () => window.removeEventListener("pointermove", onMove);
       }
+      return () => ac.abort();
     },
     { scope: ref },
   );
@@ -254,11 +304,12 @@ export function Hero({ label, statement, cv }: Props) {
           data-hero-text
           className="label container-x absolute inset-x-0 bottom-6 flex items-center justify-end text-muted"
         >
-          <span aria-hidden className="hidden sm:inline">
+          <span aria-hidden data-scroll-hint className="hidden sm:inline">
             {t("scroll")} ↓
           </span>
         </div>
       </div>
+      <HeroIntro />
     </section>
   );
 }

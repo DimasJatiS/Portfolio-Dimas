@@ -19,6 +19,7 @@ Tiga momen besar dan hero case study memakai **track CSS** (`.track` + `.sticky-
 
 | ID | Tempat | Implementasi |
 | --- | --- | --- |
+| M-00 | `HeroIntro.tsx` + `Hero.tsx` + `lib/motion/intro.ts` | Pilar overlay setinggi layar turun luar→tengah (a+g, b+f, c+e, d; mobile a+e, b+d, c), stagger 0,12 dtk, `power4.inOut`, mendarat tepat di pilar asli dan langsung transparan. Saat 85% turun, kilau bronze (`.glint.intro-glint`, `min(120px, 60%)`) menyapu tepi atasnya 0,6 dtk (d 0,75 dtk); overlay dilepas setelah kilau d pudar. Setelah nama tampil, `Scroll ↓` (desktop) berdenyut sekali 0,8 dtk. Sekali per sesi tab (`sessionStorage.intro`), tidak di `still` atau URL ber-`#hash`, `?intro=1` memaksa. Input apa pun langsung ke akhir; fallback CSS 3 dtk bila JS gagal |
 | M-01/02 | `Hero.tsx` | SplitText chars dari blur 12px, stagger 40ms; item stagger 80ms; fallback CSS bila JS gagal |
 | M-03/04 | `HeroShader.tsx` | Canvas dimuat setelah `load` + idle, fade 800ms; inti bronze lerp 0,06 ke pointer |
 | M-06/07/08 | `Hero.tsx` | Kolom `yPercent` 100/80/60/40, teks −30vh + fade, `uZoom` 0→1 (`lite`: div radial di-`scale`) |
@@ -56,3 +57,13 @@ A1 kontur: medan noise + marching squares di `scripts/prepare-media.mjs` → `co
 | Tinggi Home / posisi Work | 13,3 layar / layar ke-3,0 | ≤ 14 / ≤ 3 |
 
 Mac ini otomatis mendapat tier `lite`; angka `full` di atas dipaksa dan bukan ekstrapolasi untuk desktop lain. Gate 60 fps harus diukur ulang di desktop menengah.
+
+## Hasil ukur M-00 (10 Des 2026, Mac yang sama, build produksi, Chrome DevTools)
+
+| Ukuran | Hasil | Target |
+| --- | --- | --- |
+| Ketepatan pendaratan overlay vs pilar asli (1280 dan 500 lebar) | selisih < 0,01 px, `left` identik | 0 px celah |
+| LCP mobile 412×915, Slow 4G + CPU 4×, `?motion=lite`, tanpa intro | 2,42 dtk, CLS 0 | < 2,5 dtk |
+| Sama, dengan intro (`?intro=1`) | 3,35 dtk, CLS 0 | < 2,5 dtk (**gagal**) |
+
+Intro dimulai oleh JS setelah hydration (~2,4 dtk di profil ini), lalu nama tampil 0,91 dtk kemudian. Selama hydration layar tertutup pilar. Jalan keluar yang belum diambil: jalankan turunnya pilar dengan keyframe CSS sejak paint pertama (tanpa menunggu JS), JS hanya untuk reveal teks dan skip.
