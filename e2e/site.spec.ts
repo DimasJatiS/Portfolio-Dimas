@@ -213,6 +213,39 @@ test("intro plays once per session and hands off to the hero", async ({ page }) 
   await expect(page.locator("html")).not.toHaveAttribute("data-intro", "play");
 });
 
+test("intro initials wait in the middle and land on the name", async ({ page }) => {
+  // Records the last position of each gliding letter; the overlay is gone by the time the test can look.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __marks: { first?: number[][]; last?: number[][] } };
+    w.__marks = {};
+    const pos = (s: string) => [...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect()).map((r) => [r.x, r.y, r.width]);
+    const look = () => {
+      const p = pos("[data-intro-mark]");
+      if (p.length === 3 && p[0]![2]! > 0) {
+        w.__marks.first ??= p;
+        w.__marks.last = p;
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto("/?motion=lite&intro=1");
+  await expect(page.locator(".hero-intro")).toBeHidden({ timeout: 10_000 });
+  const r = await page.evaluate(() => ({
+    ...(window as unknown as { __marks: { first: number[][]; last: number[][] } }).__marks,
+    name: [...document.querySelectorAll("[data-hero-name] [data-char]:first-child")].map((e) => {
+      const b = e.getBoundingClientRect();
+      return [b.x, b.y, b.width, Number(getComputedStyle(e).opacity)];
+    }),
+    vw: document.documentElement.clientWidth,
+  }));
+  expect(Math.abs((r.first[0]![0]! + r.first[2]![0]! + r.first[2]![2]!) / 2 - r.vw / 2)).toBeLessThan(2);
+  r.name.forEach((n, i) => {
+    for (const k of [0, 1, 2]) expect(Math.abs(r.last[i]![k]! - n[k]!), `letter ${i} axis ${k}`).toBeLessThan(1.5);
+    expect(n[3]).toBe(1);
+  });
+});
+
 test("no intro with reduced motion or a hash", async ({ page }) => {
   await page.goto("/?motion=still&intro=1");
   await expect(page.locator(".hero-intro")).toBeHidden();
@@ -229,7 +262,8 @@ test("JS off: the overlay never shows", async ({ browser }) => {
 });
 
 test("app JS fails: the overlay clears by itself", async ({ page }) => {
-  await page.route("**/_next/static/chunks/**", (r) => r.abort());
+  // Scripts only: the stylesheet lives in the same folder and carries the fallback.
+  await page.route("**/_next/static/chunks/**/*.js", (r) => r.abort());
   await page.goto("/?motion=lite&intro=1");
   await expect(page.locator("html")).toHaveAttribute("data-intro", "play");
   await expect(page.locator(".hero-intro")).toBeHidden({ timeout: 3500 });

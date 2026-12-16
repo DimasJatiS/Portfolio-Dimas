@@ -8,7 +8,7 @@ import { heroState } from "@/lib/motion/heroState";
 import { gsap } from "@/lib/motion/gsap";
 import { fragmentShader, vertexShader } from "@/shaders/hero";
 
-function Plane() {
+function Plane({ onDrawn }: { onDrawn: () => void }) {
   const { advance, size, viewport } = useThree();
   const uniforms = useMemo(
     () => ({
@@ -27,6 +27,7 @@ function Plane() {
 
   // Driven by the single GSAP ticker (R3F's own loop is off); idle while the hero is off-screen.
   useEffect(() => {
+    let drawn = false;
     const tick = (time: number) => {
       if (!heroState.visible) return;
       const { pointer, target } = heroState;
@@ -36,10 +37,15 @@ function Plane() {
       uniforms.uZoom.value = heroState.zoom;
       uniforms.uPointer.value.set(pointer.x, pointer.y);
       advance(time * 1000);
+      // The first frame compiles the shader; only after it is the heavy work over.
+      if (!drawn) {
+        drawn = true;
+        onDrawn();
+      }
     };
     gsap.ticker.add(tick);
     return () => gsap.ticker.remove(tick);
-  }, [advance, uniforms]);
+  }, [advance, uniforms, onDrawn]);
 
   // Night/Day: the uniform follows the DOM in the same 600 ms.
   useEffect(() => {
@@ -58,7 +64,7 @@ function Plane() {
 }
 
 /** M-03: fades in over the static fallback once the first frame is drawn. Falls back after repeated FPS drops. */
-export default function HeroShader({ onFallback }: { onFallback: () => void }) {
+export default function HeroShader({ onFallback, onDrawn }: { onFallback: () => void; onDrawn: () => void }) {
   const [dpr, setDpr] = useState(() => Math.min(1.5, window.devicePixelRatio));
   const [ready, setReady] = useState(false);
   const declines = useRef(0);
@@ -80,7 +86,7 @@ export default function HeroShader({ onFallback }: { onFallback: () => void }) {
             else onFallback();
           }}
         />
-        <Plane />
+        <Plane onDrawn={onDrawn} />
       </Canvas>
     </div>
   );

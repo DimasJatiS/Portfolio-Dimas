@@ -316,6 +316,26 @@ html.theme-transition .theme-icon * {
   }
 }
 
+/* JS too late: the initials leave first, so they never overlap the name when the overlay fades. */
+.intro-mark {
+  animation: intro-fallback 0.3s 2.7s forwards;
+}
+
+/* M-00 loading indicator: the initials come from blur to sharp in turn. CSS, so it starts before JS is ready. */
+[data-intro-mark] {
+  animation: intro-mark 0.9s var(--ease-out) both;
+}
+@keyframes intro-mark {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
 /* M-00 landing glint: one sweep per overlay column, driven by the intro timeline. */
 .glint.intro-glint {
   width: min(120px, 60%);
