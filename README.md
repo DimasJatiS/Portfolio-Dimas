@@ -22,6 +22,9 @@ No environment variables are needed: without Sanity the site renders from the lo
 | `pnpm dev` / `pnpm build` / `pnpm start` | Next.js on port 3010 |
 | `pnpm check` | ESLint + TypeScript + unit tests |
 | `pnpm test:e2e` | Playwright (desktop + mobile Chromium, axe) against a production build on 3110 |
+| `pnpm perf` | Performance budgets on a throttled "budget phone" and "budget laptop" (load, scroll, idle CPU, taps, memory) against a production build on 3111 |
+| `pnpm perf:bench` | Same suite, 5 loads per page, compared with your saved baseline (`pnpm perf:baseline`) |
+| `pnpm perf:lighthouse` | Lighthouse CI, mobile preset (`:desktop` for desktop; `PERF_LH_URL=https://…` for the live site) |
 | `pnpm media` | Regenerates optimized project images, the grain tile, hero fallbacks and topographic contours from `projects/` |
 | `pnpm --filter studio dev` | Sanity Studio on port 3333 (`SANITY_STUDIO_PROJECT_ID` required) |
 
@@ -46,8 +49,8 @@ sanity/              GROQ query + server client
 studio/              Sanity Studio (schemas)
 shaders/             hero GLSL
 messages/            UI strings (en, id)
-tests/ e2e/          Vitest unit tests, Playwright specs
-docs/                how it is built (architecture, motion, content, deployment)
+tests/ e2e/ perf/    Vitest unit tests, Playwright specs, performance suite
+docs/                how it is built (architecture, motion, content, deployment, quality)
 ```
 
 ## Content

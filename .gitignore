@@ -74,3 +74,9 @@ intern/
 .superpowers/
 .pw-dev.config.ts
 scripts/.*.mjs
+
+# performance suite output (docs/quality.md); the baseline is per machine
+/perf-results/
+/perf-report/
+/perf/baseline.json
+/.lighthouseci/
