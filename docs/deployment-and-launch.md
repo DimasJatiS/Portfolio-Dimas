@@ -17,7 +17,7 @@ Form hanya tampil bila kelima kunci form ada. Nilai yang salah format dicatat di
 1. Buat project Sanity, deploy Studio, isi `siteSettings` (email, LinkedIn, GitHub, `repoUrl`, CV), cek teks hero/manifesto/fakta, tambah aktivitas dan isi case study.
 2. Resend: verifikasi domain/pengirim. Turnstile: buat widget untuk `www.dimasjatis.dev`.
 3. Vercel: import repo, Node 24, isi env, deploy preview, uji kirim form.
-4. Webhook Sanity → `https://dimasjati.vercel.app/api/revalidate` dengan secret; ubah satu teks dan pastikan tampil ≤ 1 menit.
+4. Webhook Sanity → `https://www.dimasjatis.dev/api/revalidate` dengan secret; ubah satu teks dan pastikan tampil ≤ 1 menit.
 5. Vercel Firewall: rate limit untuk POST ke halaman (Server Action), melengkapi pembatas in-memory.
 6. Aktifkan Web Analytics + Speed Insights (komponen hanya dimuat saat berjalan di Vercel). Event kustom (`cv`, `contact_form`, `email`, `linkedin`, `github`) butuh paket Pro; di Hobby panggilan ini aman tanpa efek.
 
