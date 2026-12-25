@@ -273,5 +273,7 @@ test("app JS fails: the overlay clears by itself", async ({ page }) => {
   await page.route("**/_next/static/chunks/**/*.js", (r) => r.abort());
   await page.goto("/?motion=lite&intro=1");
   await expect(page.locator("html")).toHaveAttribute("data-intro", "play");
-  await expect(page.locator(".hero-intro")).toBeHidden({ timeout: 3500 });
+  // The 3 s fallback counts from the first painted frame, which a busy machine can delay by seconds.
+  await page.locator(".hero-intro").evaluate((el) => Promise.all(el.getAnimations().map((a) => a.ready)));
+  await expect(page.locator(".hero-intro")).toBeHidden({ timeout: 4500 });
 });
