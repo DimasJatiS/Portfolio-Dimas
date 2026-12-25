@@ -4,7 +4,7 @@
 
 | Variabel | Wajib untuk | Catatan |
 | --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | canonical, sitemap, OG | default `https://dimasjati.vercel.app` |
+| `NEXT_PUBLIC_SITE_URL` | canonical, sitemap, OG | default `https://www.dimasjatis.dev`; jangan diset di produksi, cukup default di `lib/config/site.ts` |
 | `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET` | konten Sanity | tanpa ini → seed |
 | `SANITY_REVALIDATE_SECRET` | webhook | ≥ 16 karakter |
 | `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `CONTACT_TO_EMAIL` | form kontak | pengirim harus domain terverifikasi di Resend |
@@ -15,7 +15,7 @@ Form hanya tampil bila kelima kunci form ada. Nilai yang salah format dicatat di
 ## Langkah launch (butuh akun pemilik)
 
 1. Buat project Sanity, deploy Studio, isi `siteSettings` (email, LinkedIn, GitHub, `repoUrl`, CV), cek teks hero/manifesto/fakta, tambah aktivitas dan isi case study.
-2. Resend: verifikasi domain/pengirim. Turnstile: buat widget untuk `dimasjati.vercel.app`.
+2. Resend: verifikasi domain/pengirim. Turnstile: buat widget untuk `www.dimasjatis.dev`.
 3. Vercel: import repo, Node 24, isi env, deploy preview, uji kirim form.
 4. Webhook Sanity → `https://dimasjati.vercel.app/api/revalidate` dengan secret; ubah satu teks dan pastikan tampil ≤ 1 menit.
 5. Vercel Firewall: rate limit untuk POST ke halaman (Server Action), melengkapi pembatas in-memory.
@@ -37,8 +37,8 @@ Form hanya tampil bila kelima kunci form ada. Nilai yang salah format dicatat di
 
 ## Deploy sementara (19 Nov 2026)
 
-- **Live:** https://dimasjati.vercel.app, project Vercel `dimasjati`, deploy lewat CLI (`vercel deploy --prod`). `vercel.json` menetapkan framework Next.js (project yang dibuat lewat CLI terdeteksi "Other"). `.vercelignore` mengecualikan `.env*`, `/projects/`, `/activities/` (dikunci ke root; tanpa `/` pola itu ikut membuang `app/[locale]/activities`) dan dokumen perencanaan.
-- **Env production** (9 variabel) diisi dari `.env.local`; `NEXT_PUBLIC_SITE_URL=https://dimasjati.vercel.app`.
+- **Live:** https://www.dimasjatis.dev (`dimasjati.vercel.app` dan `dimasjatis.dev` me-redirect ke sini), project Vercel `dimasjati`, deploy lewat CLI (`vercel deploy --prod`). `vercel.json` menetapkan framework Next.js (project yang dibuat lewat CLI terdeteksi "Other"). `.vercelignore` mengecualikan `.env*`, `/projects/`, `/activities/` (dikunci ke root; tanpa `/` pola itu ikut membuang `app/[locale]/activities`) dan dokumen perencanaan.
+- **Env production** (8 variabel) diisi dari `.env.local`; `NEXT_PUBLIC_SITE_URL` sengaja tidak diset.
 - **Sanity:** konten awal diimpor dengan `studio/scripts/import-seed.ts` (menimpa dokumen dengan id yang sama; jangan dijalankan ulang setelah konten diedit di Studio). Webhook "Revalidate portfolio" dibuat dengan `studio/scripts/create-webhook.ts`; endpoint menolak permintaan tanpa tanda tangan (401).
 - **Resend:** tanpa domain terverifikasi, Resend hanya mengirim dari `onboarding@resend.dev` ke email pemilik akun (UGM). `CONTACT_FROM_EMAIL`/`CONTACT_TO_EMAIL` diset ke situ; setelah punya domain sendiri, verifikasi di Resend lalu ganti keduanya (mis. ke Gmail).
 - **Belum:** uji kirim form oleh manusia di browser (Turnstile meminta centang di browser otomatis), koneksi Git → auto-deploy (akun Vercel belum terhubung ke GitHub), domain/CV.

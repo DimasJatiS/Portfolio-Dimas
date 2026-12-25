@@ -68,6 +68,13 @@ test("unknown pages return the localized 404", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Jejaknya hilang" })).toBeVisible();
 });
 
+test("canonical points at the production domain in both languages", async ({ page }) => {
+  for (const [path, url] of [["/", "https://www.dimasjatis.dev"], ["/id", "https://www.dimasjatis.dev/id"]] as const) {
+    await page.goto(`${path}?motion=still`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", url);
+  }
+});
+
 test("security headers are set", async ({ request }) => {
   const res = await request.get("/");
   const h = res.headers();
