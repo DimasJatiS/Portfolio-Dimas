@@ -11,8 +11,9 @@ minimumReleaseAgeExclude:
   - next-sanity@13.5.1
   - resend@6.39.0
   - vitest@5.1.1
-# Security patches for transitive deps of @sanity/cli (pnpm audit, 2026-11-28); drop once sanity ships them.
+# Security patches for transitive deps of @sanity/cli and drei (pnpm audit, 2026-12-25); drop once they ship them.
 overrides:
   "js-yaml@>=3 <3.15.2": "3.15.2"
   "smol-toml@<1.9.1": "1.9.1"
-  "minimatch@>=7 <11.0.1": "^11.0.1"
+  "minimatch@>=7 <11.0.10": "^11.0.10"
+  "cross-spawn@>=7 <7.1.1": "^7.1.1"
