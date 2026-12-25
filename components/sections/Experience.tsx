@@ -188,7 +188,7 @@ export function Experience({ label, items }: Props) {
                             </Link>
                           )}
                           {a.url && (
-                            <a href={a.url} target="_blank" rel="noreferrer" className="pill pill-ghost min-h-11 font-semibold">
+                            <a href={a.url} target="_blank" rel="noreferrer" className="pill pill-accent min-h-11 font-semibold">
                               {a.urlLabel ?? t("link")} ↗<span className="sr-only"> ({a11y("external")})</span>
                             </a>
                           )}
